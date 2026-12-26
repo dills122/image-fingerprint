@@ -4,9 +4,9 @@
   "description": "Deterministic synthetic encoded-image corpus for decoder tolerance measurement.",
   "generator": {
     "file": "generate-adapter-fixtures.mjs",
-    "sha256": "f81218e270940f602ed270517014382d195f64908ab66ef895ad2d536c4674ba",
-    "sharp": "0.35.3",
-    "libvips": "8.18.3"
+    "sha256": "5ee72faedb2a055a267277111dfc61d4d66d59e684d6f8de53830348b4f23d80",
+    "sharp": "0.35.6",
+    "libvips": "8.18.8"
   },
   "documentedExceptions": [
     {

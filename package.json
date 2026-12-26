@@ -139,18 +139,18 @@
     "@cwasm/webp": "0.1.5",
     "jpeg-js": "0.4.4",
     "pngjs": "7.0.0",
-    "sharp": "0.35.3"
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.5.2",
     "@types/pngjs": "^6.0.1",
-    "@vitest/coverage-v8": "^4.1.10",
-    "eslint": "^10.8.0",
+    "@vitest/coverage-v8": "^4.1.12",
+    "eslint": "^10.17.0",
     "playwright": "^1.62.1",
     "typescript": "^5.9.2",
-    "typescript-eslint": "^8.65.0",
-    "vite": "^8.2.1",
-    "vitest": "^4.1.10"
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6",
+    "vitest": "^4.1.12"
   }
 }
