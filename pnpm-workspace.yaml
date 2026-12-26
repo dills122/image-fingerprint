@@ -8,3 +8,6 @@ overrides:
   esbuild@<=0.24.2: '>=0.25.0'
   flatted: 3.4.2
   picomatch: 4.0.5
+  # SVGO 4.1.0 still requests the affected css-what and domutils dependency tree.
+  'svgo@4.1.0>css-select': 7.0.0
+  'svgo@4.1.0>css-what': 8.1.0

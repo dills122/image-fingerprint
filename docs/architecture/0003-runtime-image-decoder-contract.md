@@ -19,7 +19,7 @@ is retained only as a named BlockHash policy in the new Node flow.
 - `image-fingerprint/core` owns the runtime-neutral `ImageDecoder<Source>` contract, decode options,
   default limits, stable preparation errors, and `extractPixelRegion()`.
 - `image-fingerprint/node` accepts filesystem paths, `file:` URLs, and encoded `Uint8Array` values. It uses
-  exactly `sharp@0.35.3`, loaded only when decoding is requested.
+  exactly `sharp@0.35.6`, loaded only when decoding is requested.
 - `image-fingerprint/browser` accepts `Blob`, `File`, and `ImageData`. It uses `createImageBitmap` plus an
   sRGB `OffscreenCanvas`, with a document canvas fallback on the main thread.
 - Both encoded adapters support only static JPEG, PNG, and WebP. APNG and animated WebP are rejected

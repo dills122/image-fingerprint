@@ -113,5 +113,5 @@ adapter corpus record generation provenance, checksums, and licenses alongside t
 BlockHash lineage remains attributed to Commons Machinery's `blockhash-js`. Historical encoded
 compatibility uses the same `jpeg-js`, `pngjs`, and `@cwasm/webp` package families used by
 `image-hash@7`; no decoder implementation is copied into this repository. Normalized Node decoding
-uses pinned `sharp@0.35.3`. These decoder choices are preprocessing contracts, not part of Meta's
+uses pinned `sharp@0.35.6`. These decoder choices are preprocessing contracts, not part of Meta's
 PDQ algorithm definition.

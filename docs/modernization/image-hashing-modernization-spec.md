@@ -65,7 +65,8 @@ distance at most 31 and quality at least 50, but comparison never applies it sil
 - pnpm for reproducible development installs.
 - Vitest for unit, integration, fixture, and differential tests.
 - Historical `image-hash@7` format-specific decoders remain exactly pinned behind the explicit
-  Node-only `image-hash-v7` BlockHash policy. Normalized encoded-image calls use Sharp 0.35.3.
+  Node-only `image-hash-v7` BlockHash policy. Normalized encoded-image calls use the
+  [pinned Sharp decoder](../architecture/0003-runtime-image-decoder-contract.md).
 - The production target is an auditable TypeScript port. Conformance and performance tests compare
   it with a Meta-derived WASM build and credible existing packages without making them runtime
   dependencies.
