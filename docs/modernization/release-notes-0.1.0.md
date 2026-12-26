@@ -5,8 +5,7 @@ Updated: 2026-08-10
 
 The first registry version, `0.1.0-rc.0`, was published manually under the `next` tag solely to
 create the npm package. GitHub Actions then published `0.1.0-rc.1` through the configured npm trusted
-publisher with SLSA provenance. Stable `0.1.0` was subsequently published through the same workflow
-and remains the registry's `latest` release.
+publisher with SLSA provenance. Stable `0.1.0` followed through the same workflow.
 
 ## Summary
 

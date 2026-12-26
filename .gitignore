@@ -40,6 +40,7 @@ jspm_packages
 lib
 .DS_Store
 
-# Local AI Central links. Repository-owned Codex policy remains tracked.
+# Local agent state and AI Central links. Repository-owned Codex policy remains tracked.
+/.serena/
 .codex/skills/
 .codex/steering/javascript-typescript-steering.md

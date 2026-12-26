@@ -1,25 +1,9 @@
-# JavaScript And TypeScript Project Bindings
+# TypeScript boundaries
 
-This file binds the reusable AI Central JavaScript/TypeScript steering to `image-fingerprint`.
-
-## Scope
-
-- Runtime source: `src/**/*.ts`
-- Tests: `__tests__/**/*.ts`
-- Tooling: root TypeScript, Vitest, ESLint, and package configuration
-- Supported runtime: Node.js 22.14 or newer, verified in CI on Node.js 22 and 24
-- Package manager: pnpm with the committed `pnpm-lock.yaml`
-- Module system: preserve CommonJS compatibility at the root and Node.js entrypoints; publish
-  browser-safe ESM only through the explicit core/browser boundaries approved in
-  `docs/architecture/0002-cross-runtime-package-boundaries.md`
-
-## Verification Commands
-
-- Formatting: no standalone formatter is currently configured; avoid formatting-only churn
-- Lint: `pnpm lint`
-- Typecheck/build: `pnpm build`
-- Tests: `pnpm test`
-- Dependency audit: `pnpm audit --prod` in CI and a full `pnpm audit` before a release
-
-Repository-owned guidance in `AGENTS.md` and the other files in this directory takes precedence over
-the generic linked steering.
+- Use Node 24 for development and the pnpm version in `package.json`. Preserve Node >=22.14
+  and CI on 22 and 24. Follow the checked-in TypeScript and ESLint configs.
+- Define shared types before changing multiple layers. Keep `src/core/` and `src/block-hash.ts`
+  independent of I/O, decoders, Node and DOM APIs.
+- Share preparation logic in `src/adapters/`. Keep runtime decoding in `src/node/` and `src/browser/`.
+- Preserve CommonJS at the root and `/node` and browser-safe ESM for `/core`, `/browser` and
+  `/experimental/crop-local`. Change exports or runtime support only by explicit agreement.
