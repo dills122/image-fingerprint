@@ -100,6 +100,18 @@ describe('fingerprintPixels', () => {
     );
   });
 
+  it.each(['bgra8', 'argb8', 'abgr8'])(
+    'rejects %s channel order even when the buffer has four bytes per pixel',
+    (format) => {
+      const image = { format, width: 8, height: 8, data: new Uint8Array(8 * 8 * 4) };
+      expect(() => fingerprintPixels(image, {
+        algorithm: 'blockhash-v1',
+        bitsPerSide: 4,
+        method: 2,
+      })).toThrow(`Unsupported pixel format: ${format}`);
+    },
+  );
+
   it('exposes the same portable API from the browser entrypoint', () => {
     const fingerprint = fingerprintPixelsInBrowser(createQuadrantImage(), {
       algorithm: 'blockhash-v1',
