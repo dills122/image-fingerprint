@@ -103,35 +103,10 @@ schemas, change browser decoding, or claim that different decoders produce ident
 - [x] A new-application example uses normalized decoding by default.
 - [x] Documentation clearly states that decoder mode is part of encoded-image reproducibility.
 
-## Execution Phases
+## Implementation
 
-### Phase 1: Contract and Differential Tests
-
-- Add Node API type and runtime tests for both decoder modes.
-- Add historical golden comparisons for decoder-sensitive fixtures.
-- Confirm the new tests fail against the current implementation.
-
-### Phase 2: Compatibility Decoder and Promise API
-
-- Add the isolated historical encoded-image decoder.
-- Extend Node `fingerprintImage()` to BlockHash and the named decoder mode.
-- Preserve normalized decoding as the default and PDQ behavior unchanged.
-
-### Phase 3: Legacy Surface Removal
-
-- Remove callback/source-loading orchestration, request objects, MIME-extension matching,
-  callback-only examples/tests, deep package aliases, and dependencies no longer used by the
-  Promise API.
-- Retain exact historical decoding only behind the named BlockHash decoder mode.
-
-### Phase 4: Release Documentation and Verification
-
-- Finish Task 18 API, migration, release, compatibility, attribution, and rollback documentation.
-- Run all local, packed-package, and browser gates.
-
----
-
-**Document Version**: 1.0
-**Created**: 2026-08-09
-**Clarification Rounds**: 3
-**Quality Score**: 94/100
+[Node decoding](../../src/node/decode-image.ts) selects the
+[historical decoder](../../src/node/image-hash-v7-decoder.ts) for explicit BlockHash migrations.
+See the [migration example](../../README.md#reproduce-image-hash7-blockhash-values),
+[adapter tests](../../__tests__/node-image-adapter.test.ts) and
+[720-case differential check](../../scripts/image-hash-v7-differential.mjs).

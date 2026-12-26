@@ -1,70 +1,53 @@
-# Image Hashing Modernization
+# Project status and evidence
 
-This directory holds the evidence and design contract for building `image-fingerprint` from the
-legacy `image-hash` baseline without silently changing hashes used for parity during the
-pre-release transition.
+`image-fingerprint` generates deterministic fingerprints and compares visual copies.
+Applications choose regions, normalize captures and decide what counts as a match.
+Semantic search, remote fetching and proof of product identity are outside this library.
 
-## Status
+Use the [README](../../README.md) for the API, [package exports](../../package.json) for
+import paths and [changelog](../../CHANGELOG.md) for changes since the last tag.
+The [original specification](./image-hashing-modernization-spec.md) records design intent.
+Its initial PDQ implementation, calibration and release work shipped in [0.1.0](./release-notes-0.1.0.md).
 
-The PDQ core and adapter contracts are approved. Tasks 1–17 are implemented and verified: the
-cross-runtime core, record/comparison APIs, packed runtime matrix, and Node/browser image adapters
-are complete, and encoded-image decoder tolerance is measured with a documented Firefox Display P3
-exception. TypeScript/WASM performance and the initial MTG exact-printing calibration are retained
-as evidence. Task 18 release, migration, historical compatibility, and packed-runtime evidence is
-complete.
+## What ships
 
-## Documents
+| Area | Contract and evidence |
+| --- | --- |
+| Stable pixels and records | [Versioned BlockHash and PDQ](../architecture/0001-versioned-image-fingerprints.md), strict JSON codecs, Hamming comparison and explicit PDQ policy share a [portable core](../../src/core/index.ts). |
+| Decoding | [Node and browser adapters](../architecture/0003-runtime-image-decoder-contract.md) prepare static images. [Decoder variance](./pdq-adapter-conformance.md) limits exact equality to identical pixels. [Historical BlockHash](../prds/legacy-decoder-compatibility-v1.0-prd.md) requires the Node-only `image-hash-v7` mode. |
+| Packaging | The [runtime boundaries](../architecture/0002-cross-runtime-package-boundaries.md) separate Node I/O from browser and worker code. The [playground](../../site/src/scripts/lab.js) illustrates BlockHash with a separate teaching implementation. |
+| Experimental Crop-Local | [0.1.1](../releases/0.1.1.md) added source-to-crop comparison and compact transport on an [isolated subpath](../architecture/0008-crop-local-experimental-package-surface.md). The [engineering record](./release-notes-0.1.1.md) covers its release checks. |
 
-- [Versioned fingerprint ADR](../architecture/0001-versioned-image-fingerprints.md): accepted
-  compatibility and extension contract for adding algorithms.
-- [Cross-runtime package ADR](../architecture/0002-cross-runtime-package-boundaries.md): accepted
-  Node.js, browser, and portable-core entrypoint boundaries.
-- [PDQ reference material](./pdq-reference-material.md): authoritative sources, algorithm details,
-  implementation anchors, and conformance expectations.
-- [PDQ contract research](./pdq-contract-research.md): approved normalized-pixel
-  and record contracts, library survey, and remaining implementation spikes.
-- [Modernization specification](./image-hashing-modernization-spec.md): approved product and
-  technical contract for implementation planning.
-- [Benchmark requirements](./benchmark-requirements.md): fixture classes, transformations, metrics,
-  and acceptance evidence.
-- [Implementation plan](./implementation-plan.md): dependency-ordered tasks, acceptance criteria,
-  verification commands, checkpoints, risks, and remaining release decisions.
-- [Image preparation and adapter plan](./image-preparation-adapter-plan.md): approved shared helper,
-  Node/Sharp, browser-native, packaging, and release-gate work kept separate from Tasks 8–11.
-- [PDQ adapter conformance](./pdq-adapter-conformance.md): encoded-image corpus, reference boundary,
-  cross-decoder distance evidence, and the bounded ICC/color-management exception.
-- [PDQ performance results](./pdq-performance-results.md): Node/browser measurements and the
-  evidence-backed decision to retain the portable TypeScript backend.
-- [PDQ MTG matching results](./pdq-matching-results.md): local-only licensed corpus, threshold
-  sweeps, hard cases, and conservative full-image/crop-region usage guidance.
-- [0.1.0 release notes](./release-notes-0.1.0.md): runtime/decoder matrix, historical compatibility
-  mode, persistence and rollback guidance, limits, evidence, and attribution.
-- [0.1.1 release notes](./release-notes-0.1.1.md): experimental Crop-Local opt-in, stable
-  compatibility boundary, evidence, limitations, and release checklist.
-- [Crop-aware fingerprint ADR](../architecture/0004-crop-block-multi-fingerprints.md): proposed but
-  blocked architecture for bounded region-fingerprint collections.
-- [Crop-Block experiment results](./crop-block-v1-results.md): procedural, Met, child-hash,
-  mixed-domain, distinctive-region, and keypoint/geometric-consensus evidence; none passed the
-  public-profile gates.
-- [Crop-Local results](./crop-local-v0-results.md): pinned AKAZE/SIFT oracles, internal pure-TypeScript
-  prototype, locked source-disjoint evidence, exact browser/worker fixture, and retrieval pilot.
-- [Crop-Local experiment contract](../architecture/0005-crop-local-experiment-contract.md): proposed
-  source-to-crop direction, tri-state semantics, template-ambiguity boundary, and runtime limits.
-- [Crop-Local item-color experiment](../architecture/0006-crop-local-item-color-experiment.md):
-  internal aligned-chroma veto, development evidence, frozen policy, and untouched-holdout gates.
-- [Crop-Local experimental package surface](../architecture/0008-crop-local-experimental-package-surface.md):
-  accepted opt-in API boundary, exclusions, compatibility policy, and verification requirements.
-- [Crop-Local item-color retrieval results](./crop-local-item-color-retrieval-results.md): frozen
-  top-50 descriptor-index evidence, final verified outcomes, resource measurements, and explicit
-  500-reference scaling limits.
-- [Tooling baseline](./tooling-baseline.md): runtime, package-manager, compiler, lint, test, and CI
-  foundation established before algorithm implementation.
+## What the results support
 
-## Workflow
+- **PDQ** uses the [TypeScript implementation](./pdq-performance-results.md). The
+  [reference](./pdq-reference-material.md), [pixel contract](./pdq-contract-research.md),
+  [numeric profile](./pdq-numeric-conformance.md) and [C++ oracle](../../tools/pdq-oracle/README.md)
+  define repeatability. The [MTG study](./pdq-matching-results.md) found that full camera
+  frames performed poorly and even selected regions missed true pairs.
+- **Crop-Local** combines [local geometry](../architecture/0005-crop-local-experiment-contract.md)
+  and [color verification](../architecture/0006-crop-local-item-color-experiment.md).
+  On the [500-source holdout](./crop-local-v0-results.md), it found 745 of 1,500 true crops
+  (49.7% recall, 99.3% precision). The [card fallback](../architecture/0007-crop-local-card-recall-development.md)
+  reached 15% on simulated normalized captures against a 20% minimum. It remains internal.
+  Earlier [Crop-Block and keypoint experiments](./crop-block-v1-results.md) also missed their gates.
+- **Retrieval** remains [benchmark-only](./crop-local-item-color-retrieval-results.md).
+  The top 50 included 735 of the 745 true sources the verifier accepted, but only 732 of
+  1,500 queries returned the correct first verified result. Since 0.1.1, compact postings
+  cut index size by 65.9% at 2,000 generated references. Queries still accumulated evidence
+  for every reference. This scaling run measured cost, not accuracy at 2,000 sources.
 
-1. Review and approve or amend the implementation plan.
-2. Stabilize the cross-runtime foundation and build the pinned C++ oracle.
-3. Implement the TypeScript core test-first against exact generated vectors.
-4. Prove records, comparison, packaging, browsers, and workers.
-5. Measure encoded-image adapters, then add performance evidence and product calibration behind
-   later gates.
+## Before expanding support
+
+1. **Validate the application pipeline.** Fix the decoder, orientation and region selection
+   before calibrating. Measure recall and false positives by domain on licensed real captures,
+   including confusingly similar items. Report insufficient evidence separately.
+2. **Keep the preview isolated.** Develop changes on inspected data, freeze the policy and
+   evaluate once on new sources with no overlap. Stable promotion needs a reviewed algorithm
+   ID, schema, migration policy and cross-runtime evidence.
+3. **If collection search is needed**, measure how many references the index actually scores.
+   Test recall, latency and memory on a larger independent corpus before defining updates,
+   deletion, rebuilds and handling multiple verified matches.
+
+See the [benchmark requirements](./benchmark-requirements.md) and
+[Crop-Local reproduction commands](../../benchmarks/crop-local/README.md).

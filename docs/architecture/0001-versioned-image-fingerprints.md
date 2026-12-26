@@ -14,7 +14,7 @@ public algorithm description, canonical implementations, regression fixtures, a 
 hash, and a quality score. It also has explicit limits: it is a copy-similarity signal rather than a
 semantic or cryptographic hash, and deep cropping is outside its intended robustness envelope.
 
-## Proposed Decision
+## Decision
 
 Expand the package around versioned fingerprint results:
 
@@ -110,7 +110,7 @@ Costs:
 - [PDQ reference material](../modernization/pdq-reference-material.md)
 - [PDQ contract research](../modernization/pdq-contract-research.md)
 - [Benchmark requirements](../modernization/benchmark-requirements.md)
-- [Implementation phase gates](../modernization/implementation-plan.md)
+- [Implementation status and evidence](../modernization/README.md)
 - [PDQ numeric conformance profile](../modernization/pdq-numeric-conformance.md)
 
 ## Approval

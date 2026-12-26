@@ -1,6 +1,6 @@
 # 0.1.1 Release Notes
 
-Status: stable release preparation
+Released as [v0.1.1](https://github.com/dills122/image-fingerprint/releases/tag/v0.1.1).
 Updated: 2026-08-10
 
 ## Summary
@@ -57,23 +57,12 @@ matches as visual consistency rather than proof that two products or records are
   entrypoints are unchanged.
 - No stable entrypoint re-exports an experimental Crop-Local symbol.
 
-## Release Checklist
+## Release verification
 
-- [x] Publish `0.1.1-rc.0` under `next` with npm provenance.
-- [x] Merge the experimental package surface only after required CI and CodeQL checks pass.
-- [x] Confirm the latest pre-release `main` commit includes the explicit experimental entrypoint.
-- [x] Confirm `pnpm check` passes for the stable release change.
-- [x] Confirm `pnpm pack:check` includes the experimental CommonJS, ESM, and declaration files.
-- [x] Confirm packed consumers resolve the subpath under CommonJS, ESM, Node16, NodeNext, and
-  bundler TypeScript modes.
-- [x] Confirm the browser package smoke contains no Node-only imports.
-- [x] Confirm packed Chromium, Firefox, and WebKit consumers pass in the main thread and a module
-  worker.
-- [ ] Run application-level end-to-end trials without treating preview fingerprints as durable.
-- [ ] Merge the stable version change after required CI and CodeQL checks pass.
-- [ ] Create a signed `v0.1.1` tag on the exact merged release commit.
-- [ ] Confirm the release workflow publishes `0.1.1` under `latest` with npm provenance and creates
-  the GitHub release.
+The signed `v0.1.1` tag points at merge commit `ab39864`. CI, CodeQL and the release workflow
+succeeded. The package checks covered the experimental subpath, CommonJS and ESM consumers,
+Node16, NodeNext and bundler type resolution, and browser and module-worker conformance.
+Application-level trials remain separate from these package checks.
 
 The prepared `0.1.1` npm dry-run contains 180 files, is 183,594 bytes compressed and 871,712 bytes
 unpacked, and has shasum `c7ae7de76f8c49f977bb3942158c061ab198ba05`.

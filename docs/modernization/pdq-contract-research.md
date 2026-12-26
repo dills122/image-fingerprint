@@ -1,14 +1,7 @@
-# PDQ Contract Research and Build Readiness
+# PDQ contract research
 
-Status: core contract approved; ready for implementation planning
-Updated: 2026-08-09
-
-## Purpose
-
-This document records the current PDQ decisions, the primary-source research that supports them,
-and the remaining work required to turn the design into an implementation plan. It concerns only
-the `image-hash` library. Card detection, crop selection, indexing, and MTG application behavior
-remain outside this package.
+This research informed the [released TypeScript core](./README.md). The library survey
+reflects the options evaluated on 2026-08-09.
 
 ## Locked Direction
 
@@ -159,7 +152,7 @@ Browser `ImageData` provides the required tightly packed RGBA order. `Blob` deco
 browser color conversion and alpha behavior have implementation-defined defaults. Do not depend on
 `imageOrientation: "none"`; current MDN and the living HTML Standard disagree about that value.
 
-## Current Library Decision
+## Library selection
 
 No surveyed JavaScript library meets the complete contract:
 
@@ -171,34 +164,6 @@ No surveyed JavaScript library meets the complete contract:
   core, but implements a different DCT hash without PDQ quality or Meta conformance.
 
 Therefore the production target remains a TypeScript port, not a third-party runtime dependency.
-
-## Remaining Research Spikes
-
-Broad architecture research is complete. These bounded spikes remain before or during detailed
-implementation planning:
-
-1. **Oracle harness:** build the pinned Meta C++ core with recorded compiler/toolchain flags and a
-   raw gray/RGB vector protocol that emits hash plus quality.
-2. **Numeric discipline:** determine where TypeScript needs `Math.fround` or `Float32Array` writes
-   to reproduce C++ float operation ordering. Exit on exact equality for fixed and seeded vectors.
-3. **Package audit:** pack the candidate and published 7.0.1, then test stored-hash migration plus
-   `package.json`, root, `/core`, `/node`, and `/browser` in isolated consumers.
-4. **Adapter matrix:** choose first-release Node decoders and browser floors; specify EXIF, ICC,
-   alpha, animation, maximum dimensions/bytes, abort, redirect, and URL-fetch responsibility.
-5. **Performance budget:** record absolute Node and browser budgets on named hardware before using
-   WASM results to decide whether an optional backend is needed.
-6. **Product corpus:** obtain redistribution-safe MTG positive, negative, full-image, and cropped-
-   region pairs to calibrate match policy without putting crop detection into the library.
-
-Items 1–3 are P0 for the TypeScript core. Items 4–6 are P1 for encoded-image adapters and release
-calibration; they do not block planning the pure pixel implementation.
-
-## Planning Readiness
-
-The project has enough information to plan and begin the pure PDQ core. The first implementation
-milestone should be the oracle harness plus failing conformance tests, followed by the TypeScript core. Encoded-image adapters,
-product threshold calibration, and any optional WASM backend should be later milestones with their
-own gates.
 
 ## Primary Sources
 

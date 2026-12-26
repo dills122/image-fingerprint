@@ -1,6 +1,6 @@
 # Crop-Block v1 Experiment Plan
 
-Status: active internal experiment
+The experiment ended without a public profile. See the [results](./crop-block-v1-results.md).
 Updated: 2026-08-09
 Starting commit: `a93b564e18e4121d28dfe2e5661e83d110ac2bde`
 

@@ -1,6 +1,7 @@
 # Image Hashing Modernization Specification
 
-Status: approved for implementation planning
+The initial implementation shipped in [0.1.0](./release-notes-0.1.0.md). See [current scope](./README.md).
+
 Updated: 2026-08-09
 
 ## 1. Objective
@@ -75,43 +76,17 @@ distance at most 31 and quality at least 50, but comparison never applies it sil
 
 ## 4. Commands
 
-Current repository gates:
-
-```sh
-pnpm install --frozen-lockfile
-pnpm lint
-pnpm test
-pnpm build
-```
-
-The implementation plan should add dedicated local-only fixture/conformance and benchmark commands
-so the default test suite does not depend on live remote URLs.
+See [development and verification](../../README.md#development). The offline suite runs
+independently of the [oracle](../../tools/pdq-oracle/README.md) and external datasets.
 
 ## 5. Project Structure
 
-The intended boundary is:
-
-```text
-src/
-  legacy/             existing BMVB behavior, compatibility-locked
-  algorithms/         pure raw-pixel fingerprint implementations
-  core/               cross-runtime contracts and algorithm dispatch
-  decoders/           encoded bytes -> normalized pixel buffers
-  inputs/             paths, URLs, buffers, and fetch concerns
-  matching/           typed distance and threshold helpers
-  browser.ts           browser-safe decoded-pixel entrypoint
-  index.ts             public compatibility and versioned API exports
-__tests__/
-  compatibility/      existing API and golden BMVB outputs
-  conformance/        exact PDQ raw-pixel/reference vectors
-  transformations/    labeled same/different image relationships
-  integration/        decoder and public-input behavior
-benchmarks/            opt-in accuracy and performance harness
-docs/modernization/    source evidence, specification, plan, and results
-```
-
-This is a target layout, not authorization for an unrelated mass move. Existing files should move
-only when the approved implementation needs the boundary.
+- [Core](../../src/core/) owns typed records, pixel algorithms, comparison and policy.
+  [BlockHash](../../src/block-hash.ts) preserves the historical computation.
+- [Shared preparation](../../src/adapters/) supports the [Node](../../src/node/) and
+  [browser](../../src/browser/) adapters. Applications own network access.
+- [Tests](../../__tests__/) protect public behavior and exact output.
+  [Benchmarks](../../benchmarks/) measure performance and matching quality.
 
 ## 6. Engineering Conventions
 
@@ -210,21 +185,19 @@ only when the approved implementation needs the boundary.
 4. New persisted values include record schema and algorithm versions rather than an untyped string.
 5. Initial scope includes hashing and mathematical pairwise comparison, not an image database or
    nearest-neighbor index.
-6. Quality below 50 and distance at most 31 are benchmark starting points, not hard-coded policy.
-7. Remote URL loading remains an adapter concern, not part of the algorithm API.
+6. The explicit starting policy uses minimum quality 50 and maximum distance 31.
+7. Applications fetch remote images and pass bytes or blobs to the adapters.
 8. Meta C++ at commit `baefb4ed67b6cdc1d4c82dbaef858d50866ac424` is the normative
    source; the accepted unfused float32 profile makes its answers portable across native Clang,
    same-source WASM, and TypeScript. TypeScript is the production target and WASM is a comparator.
 9. New Node encoded-image calls default to normalized Sharp decoding. Existing BlockHash stores can
    select `decoderMode: 'image-hash-v7'` explicitly.
 
-## 11. Remaining Release Decisions
+## 11. Release Evidence
 
-- Which Chromium, Firefox, and WebKit versions define the initial browser adapter support matrix?
-- Do existing downstream projects need an explicit stored-hash migration/dual-write helper?
-- What real downstream positive/negative image pairs can be used, with suitable licenses, to
-  calibrate thresholds?
-- What absolute performance and memory budgets trigger consideration of an optional WASM backend?
+The [release record](./release-notes-0.1.0.md) covers migration and runtime checks.
+[Performance measurements](./pdq-performance-results.md) support the TypeScript backend.
+[Camera calibration](./pdq-matching-results.md) applies only to the tested corpus.
 
 ## 12. Approval Record
 
