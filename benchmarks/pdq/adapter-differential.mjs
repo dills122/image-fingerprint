@@ -23,7 +23,7 @@ const MAXIMUM_CORPUS_BYTES = 128 * 1024 * 1024;
 const MINIMUM_QUALITY = 80;
 const MAXIMUM_HAMMING_DISTANCE = 10;
 const BROWSERS = ['chromium', 'firefox', 'webkit'];
-const PINNED_SHARP_VERSION = '0.35.3';
+const PINNED_SHARP_VERSION = '0.35.6';
 const PINNED_ORACLE = {
   protocolVersion: 1,
   referenceRepository: 'https://github.com/facebook/ThreatExchange.git',
