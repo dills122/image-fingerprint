@@ -4,7 +4,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-const PINNED_SHARP_VERSION = '0.35.3';
+const PINNED_SHARP_VERSION = '0.35.6';
 const DEFAULT_OUTPUT_DIRECTORY = fileURLToPath(
   new URL('./fixtures/', import.meta.url),
 );

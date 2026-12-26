@@ -39,6 +39,10 @@ export interface Rgba8PixelSource {
 export type PixelSource = (
   Gray8PixelSource | Rgb8PixelSource | Rgba8PixelSource
 );
+/**
+ * BlockHash accepts untagged RGBA or explicit rgba8 pixels. Convert bgra8,
+ * argb8 and abgr8 to RGBA first. Unrelated legacy format metadata is ignored.
+ */
 export type BlockHashPixelSource = RgbaImageData | Rgba8PixelSource;
 
 export interface BlockHashParameters {

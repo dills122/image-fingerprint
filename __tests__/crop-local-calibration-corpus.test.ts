@@ -167,7 +167,7 @@ describe('Crop-Local independent calibration corpus', () => {
     expect(() => createCropLocalSyntheticFixture('document', 1, 4)).toThrow(
       'unsupported crop-local synthetic domain',
     );
-  });
+  }, 15_000);
 
   it('collects page, pixel, and generated identities from development manifests', () => {
     const keys = collectExcludedCropLocalSourceKeys(

@@ -4,6 +4,10 @@ All notable changes to `image-fingerprint` are documented here.
 
 ## Unreleased
 
+- Reject explicit `bgra8`, `argb8` and `abgr8` channel orders in BlockHash. Convert those
+  pixels to RGBA before hashing. Untagged RGBA and unrelated format metadata remain supported.
+- Run browser and worker checks for experimental entrypoint changes and test release notes
+  against the version in `package.json`.
 - Expand the packed-package browser and module-worker gate to cover the experimental Crop-Local
   verbose and packed profiles across four deterministic RGBA fixture classes.
 - Require exact fingerprints and decision fields across Node, Chromium, Firefox, and WebKit while
@@ -16,6 +20,11 @@ All notable changes to `image-fingerprint` are documented here.
   loading and exact rankings while reducing the measured 2,000-reference index by 65.9%.
 - Retain compact full-sort querying after an exact WAND candidate reduced fully scored references
   but increased 2,000-reference p50 latency by roughly 75 times.
+- Update Sharp to 0.35.6 and refresh development and site dependencies for security fixes.
+  The [decoder corpus](./docs/modernization/pdq-adapter-conformance.md) retained identical
+  normalized pixels and PDQ fingerprints. The historical `image-hash-v7` codecs are unchanged.
+- Building the private Astro site now requires Node 22.23.4 or newer. The published library
+  continues to support Node 22.14 and newer.
 
 ## 0.1.1 - 2026-08-10
 

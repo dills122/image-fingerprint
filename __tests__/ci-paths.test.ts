@@ -48,16 +48,19 @@ describe('CI path classification', () => {
     });
   });
 
-  it('runs browser and package checks without the oracle for browser code', () => {
-    expect(classify(['src/browser/decode-image.ts'])).toEqual({
-      quality: 'true',
-      dependencies: 'false',
-      package: 'true',
-      oracle: 'false',
-      browser: 'true',
-      site: 'false',
-    });
-  });
+  it.each(['src/browser/decode-image.ts', 'src/experimental/crop-local.ts'])(
+    'runs browser and package checks without the oracle for %s',
+    (path) => {
+      expect(classify([path])).toEqual({
+        quality: 'true',
+        dependencies: 'false',
+        package: 'true',
+        oracle: 'false',
+        browser: 'true',
+        site: 'false',
+      });
+    },
+  );
 
   it('runs the browser gate when its Crop-Local fixture module changes', () => {
     expect(classify(['scripts/browser-smoke-crop-local-fixtures.mjs'])).toEqual({

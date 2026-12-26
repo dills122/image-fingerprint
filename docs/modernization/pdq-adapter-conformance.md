@@ -1,6 +1,6 @@
 # PDQ encoded-image adapter conformance
 
-Status: Task 15 evidence captured on 2026-08-09
+Reverified on 2026-12-26 with Sharp 0.35.6 and libvips 8.18.8.
 
 ## Conclusion
 
@@ -23,7 +23,7 @@ decoder contract.
 
 The Task 15 reference pipeline is therefore:
 
-1. Decode the committed encoded bytes with `sharp@0.35.3`.
+1. Decode the committed encoded bytes with `sharp@0.35.6`.
 2. Apply `autoOrient()`, `toColourspace('srgb')`, `ensureAlpha()`, and `raw()`.
 3. Composite the resulting straight-alpha RGBA8 pixels over white with the library's frozen integer
    rounding rule.
@@ -60,8 +60,10 @@ real-world images, camera profiles, malformed inputs, operating systems, or futu
 
 ## Captured result
 
-Host: macOS arm64, Node 24.19.0, Sharp 0.35.3, libvips 8.18.3. Browser engines: Chromium
-151.0.7922.34, Firefox 153.0, and WebKit 26.5. All 32 runtime/fixture observations had quality 100.
+On macOS arm64 with Node 24.19.0, upgrading Sharp 0.35.3 to 0.35.6 and libvips 8.18.3 to
+8.18.8 reproduced all eight encoded files byte-for-byte. Normalized pixel checksums, PDQ hashes
+and quality scores matched the earlier run. Chromium 151.0.7922.34, Firefox 153.0 and WebKit 26.5
+also reproduced their earlier results. All 32 observations had quality 100.
 
 | Runtime / engine | Eligible | p50 | p95 | Maximum | Exceptions |
 | --- | ---: | ---: | ---: | ---: | ---: |

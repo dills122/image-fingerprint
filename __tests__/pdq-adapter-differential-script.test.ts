@@ -39,7 +39,7 @@ describe('PDQ encoded-image adapter differential script', () => {
       referencePipeline: {
         decoder: {
           name: 'sharp',
-          version: '0.35.3',
+          version: '0.35.6',
           output: 'straight-alpha-rgba8-srgb',
         },
         oracle: {
