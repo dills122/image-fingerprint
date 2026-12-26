@@ -125,6 +125,10 @@ export const validateBlockHashPixelSource = (
   if (format === 'gray8' || format === 'rgb8') {
     throw new RangeError('blockhash-v1 requires RGBA pixels');
   }
+  // Reject incompatible channel orders while allowing unrelated legacy format metadata.
+  if (format === 'bgra8' || format === 'argb8' || format === 'abgr8') {
+    throw new RangeError(`Unsupported pixel format: ${format}`);
+  }
 
   validateDimensions(image, 1);
   validateRgbaData(image);

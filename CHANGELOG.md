@@ -4,6 +4,10 @@ All notable changes to `image-fingerprint` are documented here.
 
 ## Unreleased
 
+- Reject explicit `bgra8`, `argb8` and `abgr8` channel orders in BlockHash. Convert those
+  pixels to RGBA before hashing. Untagged RGBA and unrelated format metadata remain supported.
+- Run browser and worker checks for experimental entrypoint changes and test release notes
+  against the version in `package.json`.
 - Expand the packed-package browser and module-worker gate to cover the experimental Crop-Local
   verbose and packed profiles across four deterministic RGBA fixture classes.
 - Require exact fingerprints and decision fields across Node, Chromium, Firefox, and WebKit while
