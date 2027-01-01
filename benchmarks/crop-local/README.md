@@ -513,7 +513,10 @@ collector line when evidence is weak before using this for set identification.
 Run `pnpm crop-local:card:scanner` and open `/card-scanner.html` on the printed
 loopback URL. Open a photo or allow camera access. Place one upright dark-bordered
 card on a light surface with clear margins. Inspect the outline before saving a PNG.
-The scanner processes images locally and does not identify cards.
+**Normalize lighting** applies to the preview and saved image. Leave it off to
+keep the original colors. The corner inset always shows the original lighting.
+The mark hint assumes a modern black border and visible collector text. The
+scanner processes images locally and does not identify cards.
 
 The [detector](./card-camera.mjs) finds dark silhouettes on a preview, fits the
 four outer edges against the original image, then uses their intersections for
@@ -565,9 +568,64 @@ and excludes ties across a rank cutoff. No rank becomes a verified match.
 Both corrected outputs sample the original phone frame directly. The larger arm
 also uses larger reference scans. Perspective correction helped substantially.
 The larger output showed no gain here. Of 31 first-place errors at 488 × 680,
-29 involved C18 or C21 and their respective List variants. Next, test the
-lower-left printing mark and camera lighting on independent videos. These are
-inspected frames from one card on one type of background.
+29 involved C18 or C21 and their respective List variants.
+
+### Test lighting and reprint marks
+
+Use the camera inputs above and the [reprint scans](./mtg-reprints-v1.json.gz).
+Pass `--download` to fetch missing reference scans into directories outside
+the repository. Each command requires a new output file.
+
+```sh
+pnpm crop-local:card:camera -- --lighting --dataset /path/to/solring-eval --references /path/to/scans --output /tmp/lighting.json
+node benchmarks/crop-local/mark-study.mjs --pairs /path/to/pairs --reprints /path/to/reprint-images --output /tmp/marks.json
+```
+
+The [lighting experiment](./solring-lighting-node22.json.gz) uses the detected
+488 × 680 cards. It estimates channel balance from the 99th percentiles, then
+adjusts luminance using the lower quartile and highlights. Gains are bounded.
+Flat, very dark, already bright or transparent images pass through unchanged.
+Every candidate sees the same query. All verification thresholds stay fixed.
+
+The [mark detector](./reprint-mark.mjs) looks for a bright, tapered stamp beside
+the collector line. Low contrast in the text or an ambiguous patch gives no
+preference. A mark can swap only the first two untied candidates when they
+share a name, illustration and modern frame, and the List collector code
+identifies the original. The scanner displays mark evidence from the unmodified
+corner, regardless of the lighting toggle.
+
+| 301 detected frames | First | First with mark | True pairs passing interior | True / wrong pairs passing print check | True / wrong after mark veto |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original lighting | 270 | 299 | 0 | 0 / 0 | 0 / 0 |
+| Normalized lighting | 268 | 298 | 132 | 17 / 5 | 17 / 0 |
+
+The unmodified corner showed 32 marks, 268 blanks and one uncertain result.
+It fixed 29 first-place errors without losing any correct first choices. Both
+remaining errors ranked C14 above C15. Keep original lighting for ranking.
+
+Normalization cut true color rejections from 60 to 38 and localized rejections
+from 240 to 130. Of 132 true pairs passing the interior check, the printing
+check abstained on 113 and rejected two. It accepted 17 correct and five
+incorrect pairs across 6,020 same-art negatives. Four queries had both a
+right and a wrong match, and one had only a wrong match.
+
+After inspecting these errors we replayed a separate verification veto.
+For a catalogued original/List pair it requires mark agreement on any
+already accepted candidate, abstaining if unclear. It sees neither the
+ranking nor the label. It removed all five false matches. Only 17 frames
+had a verified result and 284 had none. These correlated videos of one
+known card informed development. Test other videos, surfaces and camera
+lighting before relying on the veto or treating ranks as identifications.
+
+The [separate scan test](./mark-study-node22.json.gz) used [24 additional pairs](./mark-pairs.json.gz)
+from Scryfall, with one pair per original set and no overlap in names with
+the earlier 40-name corpus. We took the first eligible pairs in List UUID
+order, matching English, black-bordered 2015-frame paper cards by name,
+illustration and collector code. We also tested 213 modern black-bordered
+negatives from the earlier corpus. The detector found all 24 marks and
+reported none on the 237 unmarked scans, both on originals and after a
+1.2 px Gaussian blur and RGB adjustment of `0.65 × value + 10`. These scans
+do not measure performance on independent camera footage.
 
 The TypeScript code, profiles, persisted shapes, and retrieval index remain internal experiments.
 None are exported from the package root.

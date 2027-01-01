@@ -7,9 +7,11 @@ import sharp from 'sharp';
 import { buildSolringManifest, parseSolringCornersCsv } from '../pdq/matching-quality-corpus.mjs';
 import { summarizeCropLocalMeasurements as describe } from './calibration-corpus.mjs';
 import { detectCard, rectifyCard } from './card-camera.mjs';
+import { lightingPolicy, normalizeCardLighting } from './card-lighting.mjs';
 import { readHoldouts, sha256 } from './evidence.mjs';
 import { compareCard, imageDirectory, loadPrinting, prepareCard, scoreQuery, summarizeQueries } from './mtg-reprints.mjs';
 import { printingPolicy, verifyPrintingDetail } from './printing-detail.mjs';
+import { checkMarkedPairs, detectReprintMark, markPolicy, preferMarkedPrinting } from './reprint-mark.mjs';
 import { supportPolicy } from './weak-alignment.mjs';
 
 const revision = '11f4c7ba2201dfc67df88093ed49ca8013f23b14';
@@ -52,31 +54,40 @@ const bounds = corners => {
 
 // Separate diagnostic for a known card. All candidates share the estimated
 // pose. Never promote a rank into a match or use the labeled answer in scoring.
-const rankPrintings = (cards, views, query) => {
+const rankPrintings = (cards, views, query, mark) => {
   const pose = { scale: 1, translationX: 0, translationY: 0 };
   const ranked = [];
   for (const card of cards) {
     const { symbol, collector, year } = verifyPrintingDetail(views.get(card.id), query, pose, card.frame);
     if (symbol === null && collector === null) continue;
     const score = ((symbol ?? 0) + (collector ?? 0) + (year ?? 0)) / 3;
-    ranked.push({ id: card.id, score });
+    ranked.push({ card, score });
   }
   ranked.sort((a, b) => b.score - a.score);
   // A tie crossing the cutoff does not earn credit from manifest ordering.
   const top = k => ranked.slice(0, k).filter(item => item.score > (ranked[k]?.score ?? -Infinity));
-  return { first: top(1)[0]?.id ?? null, topThree: top(3).map(item => item.id) };
+  const first = top(1)[0]?.card;
+  const result = { first: first?.id ?? null, topThree: top(3).map(item => item.card.id) };
+  if (mark) {
+    const second = top(2)[1]?.card;
+    result.withMark = preferMarkedPrinting(first, second, mark)?.id ?? null;
+    result.mark = mark;
+  }
+  return result;
 };
 
 const { values } = parseArgs({
   args: process.argv.slice(2).filter(arg => arg !== '--'),
   options: {
     dataset: { type: 'string' }, references: { type: 'string' },
-    download: { type: 'boolean' }, 'rank-only': { type: 'boolean' }, output: { type: 'string' },
+    download: { type: 'boolean' }, 'rank-only': { type: 'boolean' }, lighting: { type: 'boolean' },
+    output: { type: 'string' },
   },
 });
 if (!values.dataset || !values.references || !values.output) {
-  throw new Error('Expected --dataset DIR --references DIR [--download] [--rank-only] --output NEW_FILE');
+  throw new Error('Expected --dataset DIR --references DIR [--download] [--rank-only | --lighting] --output NEW_FILE');
 }
+if (values.lighting && values['rank-only']) throw new Error('Lighting includes both verification and ranking');
 if (existsSync(values.output)) throw new Error(`Refusing to replace ${values.output}`);
 
 const require = createRequire(import.meta.url);
@@ -92,11 +103,13 @@ const { fingerprintProfile, candidatePolicy } = readHoldouts()[6];
 // pixels. Keep feature quotas, sketch sizes and decision thresholds fixed.
 const profile = { ...fingerprintProfile, maximumDimension: 936 };
 const ranking = values['rank-only'];
+const lighting = values.lighting;
 const prepare = pixels => ranking
   ? { width: pixels.width, height: pixels.height, data: runtime.createCropLocalPlanes(pixels).luminance }
   : prepareCard(pixels, profile, runtime, true);
 const references = {};
-for (const size of ['normal', 'large']) {
+const planes = new Map();
+for (const size of lighting ? ['normal'] : ['normal', 'large']) {
   const directory = await imageDirectory(join(values.references, size), values.download);
   const views = new Map();
   for (const card of cards) {
@@ -104,11 +117,12 @@ for (const size of ['normal', 'large']) {
     const pixels = await decode(await loadPrinting(directory, scan, values.download, size));
     if (pixels.width !== scan.width || pixels.height !== scan.height) throw new Error('Unexpected scan dimensions');
     views.set(card.id, await prepare(pixels));
+    if (lighting) planes.set(card.id, views.get(card.id).plane);
   }
   references[size] = views;
 }
 
-const queries = { box: [], corrected: [], large: [], annotated: [] };
+const queries = lighting ? { corrected: [], normalized: [] } : { box: [], corrected: [], large: [], annotated: [] };
 const frames = [];
 const detectionMs = [];
 for (const fixture of manifest.fixtures) {
@@ -124,10 +138,16 @@ for (const fixture of manifest.fixtures) {
   const annotated = row.corners.map(p => ({ x: p.x * frame.width, y: p.y * frame.height }));
   entry.worstCornerPx = Math.max(...corners.map((p, i) => Math.hypot(p.x - annotated[i].x, p.y - annotated[i].y)));
   const target = cards.find(c => c.id === fixture.identity.value);
-  for (const [mode, quads] of Object.entries({ box: bounds(corners), corrected: corners, large: corners, annotated })) {
+  const quads = { box: bounds(corners), corrected: corners, large: corners, annotated };
+  const raw = lighting && rectifyCard(frame, corners, 488, 680);
+  const normalized = lighting && normalizeCardLighting(raw);
+  if (lighting) entry.correction = normalized.correction;
+  for (const mode of Object.keys(queries)) {
     const size = mode === 'large' ? 'large' : 'normal';
     const { width, height } = cards[0][size];
-    const query = await prepare(rectifyCard(frame, quads, width, height));
+    const pixels = lighting ? (mode === 'corrected' ? raw : normalized.pixels)
+      : rectifyCard(frame, quads[mode], width, height);
+    const query = await prepare(pixels);
     if (ranking) {
       const ranks = rankPrintings(cards, references[size], query);
       queries[mode].push({ frame: fixture.id, id: target.id, ...ranks });
@@ -136,22 +156,34 @@ for (const fixture of manifest.fixtures) {
     const result = scoreQuery(cards, target, card => compareCard(
       references[size].get(card.id), query, card.frame, candidatePolicy, runtime,
     ));
+    if (lighting) result.ranks = rankPrintings(cards, planes, query.plane, detectReprintMark(pixels));
     queries[mode].push({ frame: fixture.id, ...result });
   }
   if (frames.length % 50 === 0) console.error(`${frames.length} / ${manifest.fixtures.length} frames`);
 }
-const summary = Object.fromEntries(Object.entries(queries).map(([mode, rows]) => [mode, ranking ? {
+const summarizeRanks = rows => ({
   first: rows.filter(q => q.first === q.id).length,
   topThree: rows.filter(q => q.topThree.includes(q.id)).length,
   unranked: rows.filter(q => !q.first).length,
-} : {
+  ...(lighting && {
+    withMark: rows.filter(q => q.withMark === q.id).length,
+    fixed: rows.filter(q => q.first !== q.id && q.withMark === q.id).length,
+    regressed: rows.filter(q => q.first === q.id && q.withMark !== q.id).length,
+  }),
+});
+const summary = Object.fromEntries(Object.entries(queries).map(([mode, rows]) => [mode, ranking ? summarizeRanks(rows) : {
   interior: summarizeQueries(rows, 'checked'), printing: summarizeQueries(rows, 'printing'),
+  ...(lighting && {
+    ranks: summarizeRanks(rows.map(q => ({ id: q.id, ...q.ranks }))),
+    marked: summarizeQueries(checkMarkedPairs(rows, cards), 'marked'),
+  }),
 }]));
 const report = {
-  study: ranking ? 'solring-ranking-v1' : 'solring-camera-v1',
+  study: lighting ? 'solring-lighting-v1' : ranking ? 'solring-ranking-v1' : 'solring-camera-v1',
   source: manifest.source, manifestSha256, rights, referencesSha256: sha256(refs),
   node: process.version, sharp: sharp.versions.sharp, printingPolicy,
   ...(!ranking && { profile, candidatePolicy, supportPolicy }),
+  ...(lighting && { lightingPolicy, markPolicy }),
   detectionMs: describe(detectionMs), worstCornerPx: describe(frames.filter(f => f.corners).map(f => f.worstCornerPx)),
   summary, frames, queries,
 };

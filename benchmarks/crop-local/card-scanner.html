@@ -21,6 +21,12 @@ button:disabled { opacity: .45; cursor: default }
 .primary { color: #102320; background: #a0e6cd; font-weight: 600 }
 aside { padding: 12px 0; border-block: 1px solid #35474f; font-size: 14px }
 select { margin-left: 5px; font-size: 14px; padding: 8px }
+input[type=checkbox] { accent-color: #a0e6cd; width: 18px; height: 18px; vertical-align: middle }
+#detail { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid #35474f }
+#detail[hidden] { display: none }
+#corner { width: 140px; border-radius: 6px }
+#detail div { flex: 1 1 155px }
+#detail output { display: block; margin-top: 3px }
 [role=status] { color: #a0e6cd; max-width: 55% }
 [role=status].warn { color: #ffc68b }
 section { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 18px 0 }
@@ -28,12 +34,14 @@ figure { min-width: 0; margin: 0 }
 figcaption { margin-bottom: 10px; font-weight: 600 }
 output { font-weight: 400 }
 .stage { height: clamp(345px,54vh,720px); position: relative; overflow: hidden; background: #0a1115; border: 1px solid #34484e; border-radius: 12px; display: grid; place-items: center }
-canvas, video { position: absolute; width: 100%; height: 100%; object-fit: contain }
+.stage canvas, video { position: absolute; width: 100%; height: 100%; object-fit: contain }
 .stage span { text-align: center; color: #97aeb5; padding: 16px }
 footer { border-top: 1px solid #35474f; padding: 16px 0; font-size: 13px }
 @media (max-width: 720px) {
   main { padding: 18px 4vw }
-  nav { gap: 7px }
+  nav { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; width: 100% }
+  footer span { order: 1; width: 100% }
+  [role=status] { flex-basis: 100% }
   button { padding: 10px; font-size: 14px }
   [role=status] { max-width: none }
   section { gap: 8px }
@@ -58,6 +66,7 @@ footer { border-top: 1px solid #35474f; padding: 16px 0; font-size: 13px }
   <p>Place one dark-bordered card upright on a light surface. Keep all four corners visible and avoid glare.</p>
   <aside>
     <span role="status" id="status">Choose a photo or use your camera.</span>
+    <label><input type="checkbox" id="lighting"> Normalize lighting</label>
     <label>Output <select id="size"><option value="0">Auto · source detail</option>
       <option value="672">672 × 936</option><option value="488">488 × 680</option></select></label>
   </aside>
@@ -76,6 +85,14 @@ footer { border-top: 1px solid #35474f; padding: 16px 0; font-size: 13px }
       </div>
     </figure>
   </section>
+  <div id="detail" hidden>
+    <canvas id="corner" width="210" height="120" aria-label="Enlarged lower-left corner of the original card"></canvas>
+    <div>
+      <strong id="mark" aria-live="polite"></strong>
+      <output>Check the white stamp beside the collector number. This test assumes a modern black border.</output>
+    </div>
+    <output id="exposure" for="lighting"></output>
+  </div>
   <footer>
     <button type="button" id="rotate" disabled>Rotate 90°</button>
     <span>Processed locally. Photos stay on this device.</span>
@@ -84,6 +101,8 @@ footer { border-top: 1px solid #35474f; padding: 16px 0; font-size: 13px }
 </main>
 <script type="module">
 import { detectCard, rectifyCard, captureSize } from './card-camera.mjs';
+import { normalizeCardLighting } from './card-lighting.mjs';
+import { detectReprintMark } from './reprint-mark.mjs';
 
 const element = id => document.getElementById(id);
 const preview = element('preview'), result = element('result'), video = element('video');
@@ -98,18 +117,37 @@ const dimensions = image => image.width + ' × ' + image.height;
 const clearResult = () => {
   result.hidden = element('save').disabled = true;
   element('outputSize').textContent = '';
+  element('detail').hidden = true;
   boundary = null;
 };
 const correct = () => {
   if (!boundary) return;
   const { width, height } = captureSize(boundary, Number(element('size').value));
-  const image = rectifyCard(pixels, boundary, width, height);
+  const raw = rectifyCard(pixels, boundary, width, height);
+  const { pixels: image, correction } = element('lighting').checked
+    ? normalizeCardLighting(raw) : { pixels: raw };
+  element('exposure').textContent = !correction ? 'Original lighting'
+    : correction.applied ? 'Lighting normalized'
+    : correction.reason === 'already-bright' ? 'Already bright · unchanged' : 'Limited contrast · unchanged';
   result.width = width;
   result.height = height;
   result.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(image.data.buffer), width, height), 0, 0);
   result.hidden = element('save').disabled = false;
   element('outputSize').textContent = dimensions(result);
   const small = captureSize(boundary).width < 488;
+  // Inspect a fixed-size sample directly from the source, independent of the
+  // chosen export size and tone curve. Show the same pixels beside the result.
+  const sample = width === 488 && height === 680 ? raw : rectifyCard(pixels, boundary, 488, 680);
+  const crop = document.createElement('canvas');
+  crop.width = 70;
+  crop.height = 40;
+  crop.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(sample.data.buffer), 488, 680), -4, -626);
+  element('corner').getContext('2d').drawImage(crop, 0, 0, 210, 120);
+  const mark = detectReprintMark(sample).status;
+  element('mark').textContent = {
+    present: 'Possible reprint mark', absent: 'No reprint mark detected', unknown: 'Reprint mark unclear',
+  }[mark];
+  element('detail').hidden = false;
   message(small ? 'Small card. Move closer to capture finer print.' : 'Four edges found. Check the outline before saving.', small);
 };
 const scan = () => {
@@ -230,6 +268,7 @@ element('rotate').onclick = () => {
   scan();
 };
 element('size').onchange = correct;
+element('lighting').onchange = correct;
 element('save').onclick = () => result.toBlob(blob => {
   if (!blob) return message('Unable to save the scan.', true);
   const link = document.createElement('a');
