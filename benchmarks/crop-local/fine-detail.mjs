@@ -51,10 +51,12 @@ const contradicts = (source, index, crop, x, y) => {
   return false;
 };
 
-export const checkDetail = (source, crop, transform) => {
+export const checkDetail = (source, crop, transform, traceGray = false) => {
+  if (traceGray && (source.stride !== 1 || crop.stride !== 1)) throw new Error('Expected grayscale grids');
   const { zonesPerAxis, minimumSamples, maximumContradiction } = detailPolicy;
   const samples = new Uint32Array(zonesPerAxis ** 2);
   const differences = new Uint32Array(samples.length);
+  const brighter = traceGray ? new Uint32Array(samples.length) : null;
   // The fitted transform maps crop-local coordinates into source-local space.
   // Invert it at source grid centers and exclude incomplete crop neighborhoods.
   for (let y = 0; y < source.height; y += 1) {
@@ -68,7 +70,13 @@ export const checkDetail = (source, crop, transform) => {
       const zone = Math.floor(cy * zonesPerAxis / crop.height) * zonesPerAxis
         + Math.floor(cx * zonesPerAxis / crop.width);
       samples[zone] += 1;
-      if (contradicts(source, y * source.width + x, crop, cx, cy)) differences[zone] += 1;
+      const index = y * source.width + x;
+      if (contradicts(source, index, crop, cx, cy)) {
+        differences[zone] += 1;
+        // On grayscale grids the full neighborhood is on the same side
+        // of the reference value, so its center suffices for the direction.
+        if (brighter && crop.data[cy * crop.width + cx] > source.data[index]) brighter[zone] += 1;
+      }
     }
   }
   let worst = null;
@@ -76,7 +84,11 @@ export const checkDetail = (source, crop, transform) => {
     if (samples[i] < minimumSamples) continue;
     worst = Math.max(worst ?? 0, differences[i] / samples[i]);
   }
-  return { worst, veto: worst !== null && worst > maximumContradiction };
+  const result = { worst, veto: worst !== null && worst > maximumContradiction };
+  if (brighter) result.zones = Array.from(samples, (count, i) => ({
+    samples: count, brighter: brighter[i], darker: differences[i] - brighter[i],
+  }));
+  return result;
 };
 
 // Check the accepted path once. A veto is terminal even on a primary match.

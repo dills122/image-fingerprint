@@ -132,7 +132,7 @@ export const cameraGallery = async (cards, values) => {
     const shortlist = group.length > 1 ? rankPrintings(group, planes, query.plane) : null;
     return { shortlist, ...result };
   };
-  return { runtime, profile, candidatePolicy, score };
+  return { runtime, profile, candidatePolicy, score, prepare, references };
 };
 
 const run = async values => {

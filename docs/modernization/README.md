@@ -55,6 +55,11 @@ Its initial PDQ implementation, calibration and release work shipped in [0.1.0](
   None of the eight verified. In [paired comparisons](../../benchmarks/crop-local/README.md#compare-glare-retakes),
   both Pearl of Wisdom shots failed and only one of 19 complete Sol Ring pairs
   recovered verification at higher contrast. Physical clear-sleeve retakes remain open.
+  [Printing diagnostics](../../benchmarks/crop-local/README.md#diagnose-printing-failures)
+  traced five misses without labeled glare to local brightness differences.
+  Bypassing that check and smoothing both images verified 15 of 15 detected
+  photos and 249 of 301 video frames. The reprint mark check had to reject
+  56 wrong video matches. This remains a development experiment.
   Earlier [Crop-Block and keypoint experiments](./crop-block-v1-results.md) also missed their gates.
 - **Retrieval** remains [benchmark-only](./crop-local-item-color-retrieval-results.md).
   The top 50 included 735 of the 745 true sources the verifier accepted, but only 732 of

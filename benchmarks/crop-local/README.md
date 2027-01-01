@@ -759,6 +759,80 @@ it. No selected frame triggered a hotspot warning. Among 19 complete pairs the
 known-name ranking improved from 17 to 18 first places. Only C19 recovered
 automatic verification. No panel accepted a wrong printing in either treatment.
 
+### Diagnose printing failures
+
+Use the same pinned photos, videos and reference scans as above. The
+[diagnostic replay](./printing-diagnostics.mjs) checks the automatic corners,
+pre-print decisions and baseline stroke scores against the archived lighting
+and sleeve runs. It uses the corrected 488 × 680 captures. Seven tight photos
+and six video frames lacked automatic outlines and stay outside the counts.
+
+```sh
+pnpm crop-local:card:diagnose-printing -- --photos /path/to/mtgscan/sandbox/test-images --references /path/to/references --output /tmp/print-photos.json
+pnpm crop-local:card:diagnose-printing -- --dataset /path/to/solring-eval --references /path/to/solring-references/normal --output /tmp/print-video.json
+```
+
+**Photos without labeled glare.** Four of nine verified. The other five
+stopped before the printing check. In the worst region of each 4 × 4 grid,
+9.7–61.3% of samples disagreed, above the 4% limit. Every disagreement there
+had the camera at least 48 luminance levels darker than the reference across
+the mapped 3 × 3 neighborhood. Four worst regions were in the bottom row.
+Using the uncorrected grid or assuming perfect rectification in place of the
+fitted transform still rejected all five. The observations locate the mismatch
+but cannot separate illumination, print finish and scan processing.
+
+Bypassing just this veto recovered Loan Shark. On Pearl of Wisdom, 183 of 368
+lower-right samples disagreed. Even after bypassing the veto, the symbol,
+collector line and year scored 0.898, 0.833 and 0.657. The year missed 0.70
+and the mean missed 0.84. Smoothing both images brought the year to 0.797
+and the mean to 0.884. All six photos with labeled glare also stopped at the
+local veto.
+
+**Sol Ring video.** Among the 21 higher-contrast frames, three failed color,
+two failed the grid, 15 missed stroke thresholds and one verified. These videos
+lack glare labels. Across all 301 detections, 130 failed the grid, 38 failed
+color and one lacked a consistent transform. Of the 132 reaching the print
+check, 17 verified and two contradicted the reference. All remaining 113 had
+three measurable regions but missed the mean. In 50 of those, at least one
+region also missed 0.70, most often the year (42).
+
+The fitted scales of those 132 frames ranged from 0.994 to 1.018. The existing
+reference smoothing activates above 1.05, so rectification to equal sizes can
+hide a sharpness difference. Smoothing only the scan recovered 101 of the 113
+abstentions and lost one previous hit. Smoothing only the query recovered none.
+Replacing the transform only for stroke scoring recovered five and lost six.
+
+**Controlled comparisons.** Each experiment starts from the baseline.
+Smoothing applies one 3 × 3 box filter to luminance only for the final stroke
+comparison. Skipping the local veto still requires geometry, color, interior
+support and printing verification. All thresholds stay fixed. The [photo
+report](./printing-diagnostics-photos-node22.json.gz) includes 885 wrong pairs
+and the [video report](./printing-diagnostics-solring-node22.json.gz) includes
+6,020. Node 22 and 24 agreed on all decisions and scores.
+
+| Experiment | Correct photos / 15 | Correct video / 301 | Wrong video pairs | Unique correct video after mark |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline | 4 | 17 | 5 | 17 |
+| Skip local veto | 5 | 32 | 5 | 32 |
+| Identity transform at stroke check | 4 | 16 | 3 | 16 |
+| Smooth reference | 1 | 117 | 42 | 117 |
+| Smooth camera | 0 | 0 | 0 | 0 |
+| Smooth both | 4 | 128 | 46 | 128 |
+| Skip local veto and smooth both | 15 | 249 | 56 | 249 |
+
+Correct counts before the mark include ambiguous hits. No experiment accepted
+a wrong photo pair. The combined test recovered 121 grid failures and 111
+stroke abstentions. Of its 56 wrong video matches, 52 accompanied a correct
+match and four were the only match. All confused C18 or C21 with their List
+reprints. The existing mark check removed every wrong match here. It covers
+only known siblings. Video frames repeat the same cards and the photo gallery
+has no List pairs.
+
+Keep these probes diagnostic. Next, test smoothing both images during stroke
+comparison and compensating for local brightness differences while retaining
+a veto for content changes. Recheck same-art printings without distinguishing marks,
+partial cards and shared layouts on independent captures before changing policy.
+
 The TypeScript code, profiles, persisted shapes, and retrieval index remain internal experiments.
 None are exported from the package root.
 
