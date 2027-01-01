@@ -40,8 +40,9 @@ Its initial PDQ implementation, calibration and release work shipped in [0.1.0](
   verified Commons images. A [document experiment](../../benchmarks/crop-local/scale-study.md)
   caught a manuscript false match and recovered 42 more document crops, but nearly
   every negative triggered the second scale. [Faster extraction](../../benchmarks/crop-local/README.md#measure-feature-extraction)
-  preserved both scales' fingerprints. On [Magic reprints](../../benchmarks/crop-local/README.md#distinguish-magic-printings-of-a-known-card),
-  only 107 of 383 resized queries matched the correct set alone. Independent evaluation remains open.
+  preserved both scales' fingerprints. [Checking printing details](../../benchmarks/crop-local/README.md#verify-printing-details-after-alignment)
+  raised unique correct Magic reprint matches from 107 to 324 of 383 resized queries,
+  but only 29 cropped captures identified the correct set alone. Independent evaluation remains open.
   Earlier [Crop-Block and keypoint experiments](./crop-block-v1-results.md) also missed their gates.
 - **Retrieval** remains [benchmark-only](./crop-local-item-color-retrieval-results.md).
   The top 50 included 735 of the 745 true sources the verifier accepted, but only 732 of

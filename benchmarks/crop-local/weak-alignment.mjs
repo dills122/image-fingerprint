@@ -57,10 +57,15 @@ export const interiorSupport = (source, crop, transform) => {
 
 // Keep the unguarded decision for paired analysis. A failed verification is
 // terminal, including when the fallback supplied the accepted transform.
-export const verifyAlignment = (source, crop, policy, compare) => {
+export const verifyAlignedPair = (source, crop, policy, compare) => {
   const comparison = compareWithPolicy(compare, source.filtered, crop.filtered, policy);
   const decision = candidateDecision(source, crop, comparison);
-  if (decision.status !== 'match') return decision;
+  if (decision.status !== 'match') return { decision, transform: null };
   const accepted = comparison.fallback ?? comparison.primary;
-  return { ...decision, support: interiorSupport(source.grid, crop.grid, accepted.local.transform) };
+  const { transform } = accepted.local;
+  const support = interiorSupport(source.grid, crop.grid, transform);
+  return { decision: { ...decision, support }, transform: support.status === 'match' ? transform : null };
 };
+
+export const verifyAlignment = (source, crop, policy, compare) =>
+  verifyAlignedPair(source, crop, policy, compare).decision;

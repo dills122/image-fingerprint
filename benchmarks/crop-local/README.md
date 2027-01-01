@@ -461,9 +461,52 @@ least one other printing matched.
 Neither method accepted any of the 1,224 alternate-art pairs per row. Interior
 verification removed just four same-art matches overall. The resized Lightning
 Bolt from Magic 2010 matched only Magic 2011. Each of the eight resized Arcane Signet
-printings with Dan Murayama Scott's illustration matched all eight sets. Test the
-set symbol and collector line after alignment, and abstain when these regions are missing.
+printings with Dan Murayama Scott's illustration matched all eight sets.
+
+### Verify printing details after alignment
+
+```sh
+pnpm crop-local:card:reprints -- --images /outside-repository/mtg-reprints-v1/images --printing --output /tmp/printing.json
+```
+
+The [printing study](./mtg-printing-node22.json.gz) reuses each transform accepted by
+both candidate 3 and the interior check. It cannot recover earlier misses. The
+[detail check](./printing-detail.mjs) compares strokes in the set symbol, collector
+line and copyright year in the original pixels. It uses the reference frame layout
+(1997, 2003 or 2015). Query identity and illustration labels are excluded from scoring.
+
+Each region permits seven pixels of local adjustment in the 488 × 680 reference.
+Measuring horizontal contrast reduces sensitivity to exposure and horizontal borders.
+The check smooths the sharper reference for smaller queries. A region needs at least
+85% coverage and sufficient contrast. A score below 0.45 vetoes the match. Otherwise
+all measurable regions must reach 0.70 and average at least 0.84, or 0.90 for a
+single region. A year alone cannot confirm a printing. Uncertain pairs abstain.
+
+We set the thresholds on alternating Oracle groups in manifest order (20 names,
+192 printings), then checked the remaining 20 names (191 printings). Both halves
+had already been inspected for earlier work. The full-frame control uses the same
+per-card scale, blur and color changes as the cropped capture, retaining the edges.
 These synthetic queries do not measure camera performance or search across names.
+
+| 383 queries each | Correct alone before → after | Ambiguous after | Wrong only before → after | None after |
+| --- | ---: | ---: | ---: | ---: |
+| Original | 76 → 382 | 1 | 0 → 0 | 0 |
+| 384 px JPEG | 107 → 324 | 5 | 15 → 0 | 54 |
+| Cropped capture | 70 → 29 | 0 | 41 → 1 | 353 |
+| Full-frame capture | 105 → 127 | 0 | 31 → 0 | 256 |
+
+“Correct alone” counts one accepted reference even if another pair abstained.
+“None” includes abstentions. On the second 20 names, unique correct JPEG results
+rose from 52 to 162 of 191. All eight same-art Arcane Signet JPEGs now matched
+their own sets alone. The Magic 2010 Lightning Bolt JPEG lost its wrong match,
+but geometry had already missed the true printing.
+
+Keep the full card in view. Of 138 true cropped matches reaching this check,
+93 lacked both identifying regions. A clipped Magic 2015 Swamp still matched
+Magic 2013 on the symbol alone. Keeping the edges let 231 true matches reach
+verification, only four without identifying regions. Of those 231, 103 still
+abstained. Test real captures and request a closer view of the symbol and
+collector line when evidence is weak before using this for set identification.
 
 The TypeScript code, profiles, persisted shapes, and retrieval index remain internal experiments.
 None are exported from the package root.

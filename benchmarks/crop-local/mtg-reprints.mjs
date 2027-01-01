@@ -9,8 +9,9 @@ import { gunzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { scaleViews } from './document-scales.mjs';
 import { readHoldouts, sha256 } from './evidence.mjs';
-import { transformMtgCardHoldout } from './mtg-card-holdout-corpus.mjs';
-import { supportPolicy, verifyAlignment } from './weak-alignment.mjs';
+import { fullCardCapture, transformMtgCardHoldout } from './mtg-card-holdout-corpus.mjs';
+import { printingPolicy, verifyPrintingDetail } from './printing-detail.mjs';
+import { supportPolicy, verifyAlignedPair } from './weak-alignment.mjs';
 
 const manifestUrl = new URL('./mtg-reprints-v1.json.gz', import.meta.url);
 export const readReprints = async () => {
@@ -50,8 +51,9 @@ export const scoreQuery = (cards, target, compare) => {
   const scores = cards.map(card => {
     const kind = card.id === target.id ? 'truePrint'
       : card.illustration_id === target.illustration_id ? 'sameArt' : 'otherArt';
-    const { status, lastReason, support } = compare(card);
-    return { id: card.id, kind, status, lastReason, checked: support?.status ?? status };
+    const { status, lastReason, support, detail } = compare(card);
+    const checked = support?.status ?? status;
+    return { id: card.id, kind, status, lastReason, checked, ...(detail && { detail }) };
   });
   return { id: target.id, scores };
 };
@@ -64,8 +66,12 @@ export const summarizeQueries = (queries, field) => {
     let correct = false;
     let alternate = false;
     for (const score of scores) {
-      pairs[score.kind][score[field]] += 1;
-      if (score[field] !== 'match') continue;
+      let status = score[field];
+      if (field === 'printing') {
+        status = score.checked === 'match' ? score.detail?.status ?? 'insufficient-evidence' : score.checked;
+      }
+      pairs[score.kind][status] += 1;
+      if (status !== 'match') continue;
       if (score.kind === 'truePrint') correct = true;
       else alternate = true;
     }
@@ -86,9 +92,19 @@ const run = async (values, runtime) => {
       throw new Error('Keep card images outside this repository');
     }
   }
-  const prepare = async pixels => (await scaleViews(pixels, fingerprintProfile, runtime, false)).base;
+  const prepare = async pixels => {
+    const view = (await scaleViews(pixels, fingerprintProfile, runtime, false)).base;
+    if (values.printing) {
+      const { width, height } = pixels;
+      const { luminance } = runtime.createCropLocalPlanes(pixels);
+      view.plane = { width, height, data: luminance };
+    }
+    return view;
+  };
   const queries = { original: [], jpeg: [], capture: [] };
-  for (const group of Object.values(Object.groupBy(cards, card => card.oracle_id))) {
+  if (values.printing) queries.intact = [];
+  const groups = Object.values(Object.groupBy(cards, card => card.oracle_id));
+  for (const group of groups) {
     const views = new Map();
     for (const card of group) {
       const bytes = await loadPrinting(directory, card, values.download);
@@ -98,31 +114,45 @@ const run = async (values, runtime) => {
       views.set(card.id, {
         original: await prepare(pixels), jpeg: await prepare(await runtime.decodeImage(jpeg)),
         capture: await prepare(capture),
+        ...(values.printing && { intact: await prepare(fullCardCapture(pixels, card.id)) }),
       });
     }
     for (const target of group) {
       for (const [mode, query] of Object.entries(views.get(target.id))) {
-        queries[mode].push(scoreQuery(group, target, source => verifyAlignment(
-          views.get(source.id).original, query, candidatePolicy, runtime.compareCropLocalSourceToCrop,
-        )));
+        queries[mode].push(scoreQuery(group, target, source => {
+          const reference = views.get(source.id).original;
+          const { decision, transform } = verifyAlignedPair(
+            reference, query, candidatePolicy, runtime.compareCropLocalSourceToCrop,
+          );
+          if (!values.printing || !transform) return decision;
+          const detail = verifyPrintingDetail(reference.plane, query.plane, transform, source.frame);
+          return { ...decision, detail };
+        }));
       }
     }
   }
   const summary = Object.fromEntries(Object.entries(queries).map(([mode, rows]) => [mode, {
     candidate3: summarizeQueries(rows, 'status'), interior: summarizeQueries(rows, 'checked'),
+    ...(values.printing && { printing: summarizeQueries(rows, 'printing') }),
   }]));
   return {
     corpus, manifestSha256, rights, node: process.version, sharp: sharp.versions.sharp,
     fingerprintProfile, candidatePolicy, supportPolicy, summary, queries,
+    ...(values.printing && {
+      printingPolicy, developmentOracleIds: groups.filter((_, i) => i % 2 === 0).map(group => group[0].oracle_id),
+    }),
   };
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { values } = parseArgs({
     args: process.argv.slice(2).filter(arg => arg !== '--'),
-    options: { images: { type: 'string' }, output: { type: 'string' }, download: { type: 'boolean' } },
+    options: {
+      images: { type: 'string' }, output: { type: 'string' },
+      download: { type: 'boolean' }, printing: { type: 'boolean' },
+    },
   });
-  if (!values.images || !values.output) throw new Error('Expected --images DIR [--download] --output NEW_FILE');
+  if (!values.images || !values.output) throw new Error('Expected --images DIR [--download] [--printing] --output NEW_FILE');
   if (existsSync(values.output)) throw new Error(`Refusing to replace ${values.output}`);
   const require = createRequire(import.meta.url);
   const report = await run(values, {
