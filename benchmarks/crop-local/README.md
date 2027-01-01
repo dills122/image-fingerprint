@@ -511,17 +511,25 @@ collector line when evidence is weak before using this for set identification.
 ### Capture a card
 
 Run `pnpm crop-local:card:scanner` and open `/card-scanner.html` on the printed
-loopback URL. Open a photo or allow camera access. Place one upright dark-bordered
-card on a light surface with clear margins. Inspect the outline before saving a PNG.
+loopback URL. Open a photo or allow camera access. Keep one dark-bordered card
+upright with clear margins. Use a light surface or a visible colored sleeve rim.
+Inspect the outline before saving a PNG.
 **Normalize lighting** applies to the preview and saved image. Leave it off to
 keep the original colors. The corner inset always shows the original lighting.
 The mark hint assumes a modern black border and visible collector text. The
-scanner processes images locally and does not identify cards.
+scanner processes images locally and does not identify cards. Amber boxes flag
+possible glare. Turn off flash or tilt the card slightly and retake. The boxes
+stay out of the PNG. Reflections over the collector area suppress the mark hint.
 
 The [detector](./card-camera.mjs) finds dark silhouettes on a preview, fits the
 four outer edges against the original image, then uses their intersections for
-projective correction. It abstains on missing edges or multiple candidates. The
-camera requests a high-resolution stream and prefers a still photo. The working
+projective correction. If no outline is found, the [sleeve fallback](./card-sleeve.mjs)
+looks for a narrow colored rim around a dark border on all four sides. Multiple
+outlines remain ambiguous. The [glare check](./card-glare.mjs) groups bright,
+near-neutral patches on the original 488 × 680 rectification before tone correction.
+Printed highlights can resemble glare and diffuse reflections can escape detection.
+
+The camera requests a high-resolution stream and prefers a still photo. The working
 frame is capped at 4,096 pixels on the long edge. Auto output follows the apparent
 card size up to 1,600 pixels wide. Fixed outputs can enlarge a small card without
 recovering lost detail.
@@ -679,8 +687,35 @@ photos. Each pair spans at least two brightness units. We rectified the supplied
 text boxes to 240 × 40 and compared horizontal stroke differences in the
 interior. Each dimmer title ranked its brighter counterpart first among 33
 choices. The weakest lead was 0.036 for Fade into Antiquity. This test assumes
-title localization and cannot distinguish editions. Next, test a sleeve-aware
-boundary finder and retakes under glare before changing verification thresholds.
+title localization and cannot distinguish editions.
+
+### Check sleeve boundaries and glare
+
+Repeat the command above with `--sleeves` and a new output path to reproduce
+the [paired replay](./real-camera-sleeves-node22.json.gz). The default command
+keeps the original detector. Both runs use the same photos, scans and verification
+rules. The new run scores every flagged photo and uses manual corners only for
+the seven tight crops.
+
+| Measurement | Original | Sleeve fallback |
+| --- | ---: | ---: |
+| Automatic outlines, tabletop | 7/7 | 7/7 |
+| Automatic outlines, sleeves | 0/8 | 8/8 |
+| Outlines on tight crops or Visions partial views | 0/507 | 0/507 |
+| Correct automatic verifications after lighting correction | 4/22 | 4/22 |
+| Known-name first place with competing editions, automatic outlines | 3/3 | 6/6 |
+
+The 32 sleeve corners differed from the approximate manual positions by a median
+of 7 source pixels and a maximum of 26. Of 15 automatic captures, the scanner
+flagged all six with labeled glare and none of the other nine. All eight sleeves
+still failed localized detail verification under both treatments. The final
+check accepted zero of 1,298 wrong printings per treatment, including the manual
+diagnostics. Node 22 and 24 agreed.
+
+These photos informed development. All real sleeves had green rims and little
+tilt. Other colors have synthetic coverage only. Next, take paired photos of the
+same printing with and without glare, including clear sleeves, and check whether
+retakes resolve the local detail failures.
 
 The TypeScript code, profiles, persisted shapes, and retrieval index remain internal experiments.
 None are exported from the package root.

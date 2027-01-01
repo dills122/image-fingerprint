@@ -35,6 +35,7 @@ figcaption { margin-bottom: 10px; font-weight: 600 }
 output { font-weight: 400 }
 .stage { height: clamp(345px,54vh,720px); position: relative; overflow: hidden; background: #0a1115; border: 1px solid #34484e; border-radius: 12px; display: grid; place-items: center }
 .stage canvas, video { position: absolute; width: 100%; height: 100%; object-fit: contain }
+#glare { pointer-events: none }
 .stage span { text-align: center; color: #97aeb5; padding: 16px }
 footer { border-top: 1px solid #35474f; padding: 16px 0; font-size: 13px }
 @media (max-width: 720px) {
@@ -63,7 +64,7 @@ footer { border-top: 1px solid #35474f; padding: 16px 0; font-size: 13px }
       <button type="button" id="stop" hidden>Stop camera</button>
     </nav>
   </header>
-  <p>Place one dark-bordered card upright on a light surface. Keep all four corners visible and avoid glare.</p>
+  <p>Keep one dark-bordered card upright with space around all four edges. Use a light surface or a sleeve with a visible colored rim.</p>
   <aside>
     <span role="status" id="status">Choose a photo or use your camera.</span>
     <label><input type="checkbox" id="lighting"> Normalize lighting</label>
@@ -79,9 +80,10 @@ footer { border-top: 1px solid #35474f; padding: 16px 0; font-size: 13px }
       </div>
     </figure>
     <figure>
-      <figcaption>Corrected card <output id="outputSize"></output></figcaption>
+      <figcaption><span id="outline">Corrected card</span> <output id="outputSize"></output></figcaption>
       <div class="stage"><span>Corrected image appears here</span>
         <canvas id="result" hidden aria-label="Card after perspective correction"></canvas>
+        <canvas id="glare" width="488" height="680" hidden aria-hidden="true"></canvas>
       </div>
     </figure>
   </section>
@@ -100,8 +102,10 @@ footer { border-top: 1px solid #35474f; padding: 16px 0; font-size: 13px }
   </footer>
 </main>
 <script type="module">
-import { detectCard, rectifyCard, captureSize } from './card-camera.mjs';
+import { rectifyCard, captureSize } from './card-camera.mjs';
+import { detectGlare } from './card-glare.mjs';
 import { normalizeCardLighting } from './card-lighting.mjs';
+import { detectCapture } from './card-sleeve.mjs';
 import { detectReprintMark } from './reprint-mark.mjs';
 
 const element = id => document.getElementById(id);
@@ -116,9 +120,28 @@ const message = (text, warning = false) => {
 const dimensions = image => image.width + ' × ' + image.height;
 const clearResult = () => {
   result.hidden = element('save').disabled = true;
+  element('glare').hidden = true;
+  element('outline').textContent = 'Corrected card';
   element('outputSize').textContent = '';
   element('detail').hidden = true;
   boundary = null;
+};
+// Keep warnings on a separate canvas so the saved PNG contains only card pixels.
+const highlight = regions => {
+  const overlay = element('glare');
+  overlay.hidden = regions.length === 0;
+  const draw = overlay.getContext('2d');
+  draw.clearRect(0, 0, overlay.width, overlay.height);
+  for (const { left, top, right, bottom } of regions) {
+    const x = Math.max(5, left - 10), y = Math.max(5, top - 10);
+    const w = Math.min(483, right + 10) - x, h = Math.min(675, bottom + 10) - y;
+    draw.lineWidth = 9;
+    draw.strokeStyle = '#311900';
+    draw.strokeRect(x, y, w, h);
+    draw.lineWidth = 5;
+    draw.strokeStyle = '#ffbb52';
+    draw.strokeRect(x, y, w, h);
+  }
 };
 const correct = () => {
   if (!boundary) return;
@@ -143,11 +166,17 @@ const correct = () => {
   crop.height = 40;
   crop.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(sample.data.buffer), 488, 680), -4, -626);
   element('corner').getContext('2d').drawImage(crop, 0, 0, 210, 120);
-  const mark = detectReprintMark(sample).status;
+  const glare = detectGlare(sample);
+  highlight(glare.regions);
+  const mark = glare.obscuresMark ? 'unknown' : detectReprintMark(sample).status;
   element('mark').textContent = {
     present: 'Possible reprint mark', absent: 'No reprint mark detected', unknown: 'Reprint mark unclear',
   }[mark];
   element('detail').hidden = false;
+  if (glare.regions.length) {
+    message('Possible glare in amber. Turn off flash or tilt the card slightly and retake.', true);
+    return;
+  }
   message(small ? 'Small card. Move closer to capture finer print.' : 'Four edges found. Check the outline before saving.', small);
 };
 const scan = () => {
@@ -159,12 +188,13 @@ const scan = () => {
   preview.hidden = element('rotate').disabled = false;
   element('inputSize').textContent = dimensions(source);
   pixels = context.getImageData(0, 0, source.width, source.height);
-  const found = detectCard(pixels);
+  const found = detectCapture(pixels);
   if (!found.corners) {
     message(found.reason === 'multiple-cards' ? 'Show only one card.' : 'No complete outline. Check the margins, lighting and rotation.', true);
     return;
   }
   boundary = found.corners;
+  if (found.source === 'sleeve') element('outline').textContent = 'Inside sleeve';
   draw.beginPath();
   for (const p of boundary) draw.lineTo(p.x, p.y);
   draw.closePath();
