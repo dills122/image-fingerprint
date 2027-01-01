@@ -278,6 +278,19 @@ benchmarking a candidate against a retained baseline, pass `--baseline FILE`; th
 both environments and measurements. The 40-source procedural corpus is a reproducible performance
 fixture, not quality or holdout evidence.
 
+The `verificationReuse` section isolates center crops that reach alignment verification.
+It measures the first comparison with a fresh source sketch and the next comparison with
+that same object. Feature descriptors and the crop are already warm. The benchmark checks
+the complete evidence for equality and records its digest for comparisons across builds.
+Use `arrayBufferDeltaBytes` as a process-wide estimate after garbage collection. It includes
+decoded luminance and may vary with unrelated allocations.
+
+The source cache retains five additional bytes per verified sketch pixel for local contrast,
+gradient and census. That is 45 KiB for a 96 × 96 sketch and 320 KiB at the 256 × 256 limit,
+plus object overhead. The weak key lets these buffers go when the sketch is unreachable.
+Each candidate alignment still needs its own warped planes. Generation and pairs rejected
+before alignment do not benefit from this cache.
+
 Reproduce the recorded holdout's card slice for post-hoc stage diagnosis without materializing its
 Commons sources. The command regenerates the 100 style-4 CC0 card fixtures, verifies every checksum,
 reproduces the 45/300 frozen result, and evaluates all 14,850 card-layout negatives. The holdout is
