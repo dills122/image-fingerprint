@@ -74,6 +74,23 @@ pnpm crop-local:calibration:prepare -- --plan-only --distinct-families \
   --exclude-evidence benchmarks/crop-local/evidence/production-holdout-v2-node22-2026-08-11.json.gz
 ```
 
+### Diagnose candidate 2 and test verification changes
+
+The [candidate 3 study](./verification-study.md) isolates color, luminance and document
+resolution. Filtering both sketches recovered most screenshot crops, but also accepted
+51 known card negatives. Keep the preview unchanged.
+
+```sh
+pnpm crop-local:diagnose -- --style 5 --domain card-layout --smoke --output /tmp/crop-diagnostic-smoke.json
+pnpm crop-local:diagnose -- --style 6 --domain screenshot --output /tmp/crop-diagnostic-screens.json
+pnpm crop-local:diagnose -- --style 6 --domain document --documents /outside-repository/documents --output /tmp/crop-diagnostic-docs.json
+```
+
+Choose style 5 or 6 and a new output path. Each synthetic domain runs offline on 200
+sources, or two with `--smoke`. For documents, supply local files named by archived source
+ID without an extension, such as `document-commons-89314907`. Only present IDs enter the
+study. The runner verifies every input and records the subset. No downloads are required.
+
 ### Criteria for another holdout
 
 Freeze a new policy before selecting fresh, source-disjoint images and synthetic styles.

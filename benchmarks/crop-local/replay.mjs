@@ -25,6 +25,15 @@ export const resizeCrop = async ({ data, width, height }) => {
   return { format: 'rgba8', width: result.info.width, height: result.info.height, data: result.data };
 };
 
+export const replayVariants = async source => {
+  const variants = new Map([['original', source]]);
+  for (const name of CROP_LOCAL_CALIBRATION_PROFILE.transformations) {
+    variants.set(name, transformCropLocalCalibration(source, name));
+  }
+  variants.set(resized, await resizeCrop(variants.get('asymmetric')));
+  return variants;
+};
+
 export const selectSources = async (archive, options) => {
   if (options.manifest) {
     const bytes = await readFile(options.manifest);
@@ -36,15 +45,16 @@ export const selectSources = async (archive, options) => {
     && (!options.smoke || [0, 32].includes(image.seed % 100_000)));
 };
 
-export const loadSource = async (entry, manifest) => {
-  const bytes = manifest
-    ? await readFile(join(dirname(manifest), entry.file))
-    : createCropLocalSyntheticFixture(entry.domain, entry.seed, entry.style);
+export const verifySource = (entry, bytes) => {
   if (bytes.length !== entry.byteLength || sha256(bytes) !== entry.sha256) {
     throw new Error(`Checksum mismatch for ${entry.id}`);
   }
   return bytes;
 };
+
+export const loadSource = async (entry, manifest) => verifySource(entry, manifest
+  ? await readFile(join(dirname(manifest), entry.file))
+  : createCropLocalSyntheticFixture(entry.domain, entry.seed, entry.style));
 
 export const runReplay = async (options, {
   decodeImage, fingerprintCropLocalItem, packCropLocalItemFingerprint, compareCropLocalSourceToCrop,
@@ -60,12 +70,7 @@ export const runReplay = async (options, {
   const packedBytes = [];
   for (const entry of sources) {
     const source = await decodeImage(await loadSource(entry, options.manifest));
-    const crops = CROP_LOCAL_CALIBRATION_PROFILE.transformations.map(name => [
-      name, transformCropLocalCalibration(source, name),
-    ]);
-    const variants = new Map([['original', source], ...crops]);
-    variants.set(resized, await resizeCrop(variants.get('asymmetric')));
-    for (const [variant, pixels] of variants) {
+    for (const [variant, pixels] of await replayVariants(source)) {
       const start = performance.now();
       const fingerprint = fingerprintCropLocalItem(pixels, archive.fingerprintProfile);
       const generated = performance.now();
