@@ -7,13 +7,14 @@ import { parseArgs } from 'node:util';
 import sharp from 'sharp';
 import { iterateCropLocalPairs, summarizeCropLocalMeasurements } from './calibration-corpus.mjs';
 import { readEvidence, readHoldouts, sha256 } from './evidence.mjs';
+import { applyDetail, detailGrids, detailPolicy } from './fine-detail.mjs';
 import { compareWithPolicy, reason } from './pairwise-diagnostics.mjs';
 import { loadSource, replayVariants, resizeCrop, selectSources, verifySource } from './replay.mjs';
 import { reviewSources } from './source-review.mjs';
 
 // Diagnostic only. Preserve descriptors, geometry and grid sizes. Never serialize
 // modified sketches as preview fingerprints or mix the two encodings in a pair.
-const downsample = async (pixels, { width, height }) => {
+export const downsample = async (pixels, { width, height }) => {
   const data = await sharp(pixels.data, {
     raw: { width: pixels.width, height: pixels.height, channels: 4 },
   }).flatten({ background: '#fff' }).resize(width, height, { fit: 'fill', kernel: 'cubic' })
@@ -45,9 +46,9 @@ export const verificationVariants = async (pixels, baseline, planes) => {
 const pairId = pair => `${pair.left}/${pair.right}`;
 const challengeViews = ['original', 'original-resized', 'center', 'asymmetric', 'asymmetric-resized', 'severe'];
 
-// Select 1/32 of generated negatives by pair ID, independently of labels from prior runs.
+// Default to a 1/32 sample of generated negatives by pair ID, independent of past decisions.
 // A sampled regression is counted once in each panel. Never pool the two panels.
-export function* studyPairs(sources, regressions) {
+export function* studyPairs(sources, regressions, allNegatives = false) {
   const challenged = new Set();
   for (const pair of iterateCropLocalPairs(sources)) {
     if (pair.positive) {
@@ -58,7 +59,8 @@ export function* studyPairs(sources, regressions) {
       continue;
     }
     const key = pairId(pair);
-    if (pair.domainPair === 'document::document' || Number.parseInt(sha256(key).slice(0, 2), 16) < 8) {
+    if (allNegatives || pair.domainPair === 'document::document'
+      || Number.parseInt(sha256(key).slice(0, 2), 16) < 8) {
       yield ['negatives', pair];
     }
     if (!regressions.has(key)) continue;
@@ -107,7 +109,17 @@ export const recordPair = (cell, pair, results) => {
   }
 };
 
-export const runStudy = async ({ style, domain, documents, smoke }, runtime) => {
+export const evaluatePair = (cell, pair, left, right, policy, compare, challenge = false) => {
+  const results = {};
+  const keys = left.grids || challenge ? ['baseline', 'both'] : Object.keys(left);
+  for (const key of keys) {
+    results[key] = compareWithPolicy(compare, left[key], right[key], policy);
+  }
+  if (left.grids) Object.assign(results, applyDetail(left.grids, right.grids, results.both, pair, cell));
+  recordPair(cell, pair, results);
+};
+
+export const runStudy = async ({ style, domain, documents, smoke, detail, allNegatives }, runtime) => {
   const archives = readHoldouts();
   const archive = archives[style];
   const policy = archives[6].candidatePolicy;
@@ -123,6 +135,7 @@ export const runStudy = async ({ style, domain, documents, smoke }, runtime) => 
   }
 
   const fingerprints = new Map();
+  const packedBytes = { existing: [], fineGray: [], fineRgb: [] };
   // A document-only probe isolates the feature extraction resolution. Time
   // the ordinary fingerprint at each cap, excluding decode and sketch replacement.
   const generation = { baseline: [], highResolution: [] };
@@ -143,28 +156,38 @@ export const runStudy = async ({ style, domain, documents, smoke }, runtime) => 
     for (const [variant, pixels] of views) {
       const baseline = generate(pixels, 'baseline', archive.fingerprintProfile);
       const variants = await verificationVariants(pixels, baseline, runtime);
-      if (documents) {
+      const key = `${entry.id}:${variant}`;
+      if (detail) {
+        variants.grids = await detailGrids(pixels, variants.both, downsample, runtime);
+        // Filtering preserves plane lengths. Count the extra base64url data only,
+        // without proposing a header, codec or compatibility identifier.
+        const baseBytes = Buffer.byteLength(JSON.stringify(runtime.packCropLocalItemFingerprint(baseline)));
+        const samples = variants.grids.fineGray.data.length;
+        packedBytes.existing.push(baseBytes);
+        packedBytes.fineGray.push(baseBytes + Math.ceil(Math.ceil(samples / 2) * 4 / 3));
+        packedBytes.fineRgb.push(baseBytes + samples * 4);
+      } else if (documents) {
         const high = generate(pixels, 'highResolution', { ...archive.fingerprintProfile, maximumDimension: 2048 });
         variants.highResolution = high;
         variants.highResolutionBoth = (await verificationVariants(pixels, high, runtime)).both;
       }
-      fingerprints.set(`${entry.id}:${variant}`, variants);
+      fingerprints.set(key, variants);
     }
   }
 
   const cells = {};
-  for (const [name, pair] of studyPairs(sources, regressions)) {
-    const left = fingerprints.get(pair.left);
-    const right = fingerprints.get(pair.right);
-    const results = {};
-    for (const key of name.startsWith('challenge-') ? ['baseline', 'both'] : Object.keys(left)) {
-      results[key] = compareWithPolicy(runtime.compareCropLocalSourceToCrop, left[key], right[key], policy);
-    }
-    recordPair(cells[name] ??= {}, pair, results);
+  for (const [name, pair] of studyPairs(sources, regressions, allNegatives)) {
+    evaluatePair(cells[name] ??= {}, pair, fingerprints.get(pair.left), fingerprints.get(pair.right),
+      policy, runtime.compareCropLocalSourceToCrop, name.startsWith('challenge-'));
   }
   return {
-    study: 'crop-local-verification-downsampling', stablePromotion: 'blocked',
+    study: detail ? 'crop-local-fine-detail' : 'crop-local-verification-downsampling', stablePromotion: 'blocked',
+    ...(detail && {
+      detailPolicy, estimatedPackedBytes: Object.fromEntries(Object.entries(packedBytes)
+        .map(([key, samples]) => [key, summarizeCropLocalMeasurements(samples)])),
+    }),
     style, domain, mode: documents ? 'documents' : smoke ? 'smoke' : 'synthetic',
+    negativeSelection: documents || allNegatives ? 'all' : 'sample',
     policy: policy.candidateProfile, archiveManifestSha256: archive.manifestSha256,
     environment: { node: process.version, sharp: sharp.versions.sharp, vips: sharp.versions.vips },
     sourceIds: sources.map(entry => entry.id), sourceReview: reviewSources(sources),
@@ -180,17 +203,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     args: process.argv.slice(2).filter(arg => arg !== '--'),
     options: {
       style: { type: 'string' }, domain: { type: 'string' },
-      documents: { type: 'string' }, smoke: { type: 'boolean' }, output: { type: 'string' },
+      documents: { type: 'string' }, smoke: { type: 'boolean' }, detail: { type: 'boolean' },
+      'all-negatives': { type: 'boolean' }, output: { type: 'string' },
     },
   });
   if (!['5', '6'].includes(values.style) || !values.output
     || !['screenshot', 'card-layout', 'document'].includes(values.domain)
     || (values.domain === 'document') !== Boolean(values.documents) || (values.documents && values.smoke)) {
-    throw new Error('Expected --style 5|6 (--domain screenshot|card-layout [--smoke] | --domain document --documents DIR) --output NEW_FILE');
+    throw new Error('Expected --style 5|6 (--domain screenshot|card-layout [--smoke] | --domain document --documents DIR) [--detail] [--all-negatives] --output NEW_FILE');
   }
   if (existsSync(values.output)) throw new Error(`Refusing to replace ${values.output}`);
   const require = createRequire(import.meta.url);
-  const report = await runStudy(values, {
+  const report = await runStudy({ ...values, allNegatives: values['all-negatives'] }, {
     ...require('../../lib/experimental/crop-local.js'),
     ...require('../../lib/core/algorithms/crop-local/fingerprint.js'),
     decodeImage: require('../../lib/node.js').decodeImage,
