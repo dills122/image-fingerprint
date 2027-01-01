@@ -57,6 +57,51 @@ const centerCrop = (source) => {
   return { format: 'rgba8', width, height, data };
 };
 
+const arrayBufferBytes = () => {
+  if (!global.gc) return null;
+  // A single collection can leave V8's asynchronous backing-store cleanup pending.
+  global.gc();
+  global.gc();
+  return process.memoryUsage().arrayBuffers;
+};
+
+// Keep descriptors and crops warm. Only the source verification sketch gets a new identity.
+const measureVerificationReuse = (fingerprints, compare) => {
+  const pairs = fingerprints
+    .filter(([source, crop]) => compare(source, crop).local.verification.verifiedSamples > 0)
+    .map(([source, crop]) => [{
+      ...source,
+      local: { ...source.local, verification: { ...source.local.verification } },
+    }, crop]);
+  if (!pairs.length) throw new Error('No procedural pairs reached verification');
+  const first = [];
+  const reused = [];
+  const evidence = createHash('sha256');
+  const before = arrayBufferBytes();
+  for (const [source, crop] of pairs) {
+    const start = performance.now();
+    const initial = compare(source, crop);
+    const middle = performance.now();
+    const repeated = compare(source, crop);
+    const end = performance.now();
+    first.push(middle - start);
+    reused.push(end - middle);
+    const serialized = JSON.stringify(initial);
+    if (serialized !== JSON.stringify(repeated)) throw new Error('Verification evidence changed on reuse');
+    evidence.update(serialized);
+  }
+  const after = arrayBufferBytes();
+  return {
+    firstSketchMilliseconds: summarize(first),
+    reusedSketchMilliseconds: summarize(reused),
+    arrayBufferDeltaBytes: before === null ? null : after - before,
+    sketchPixels: pairs.reduce((count, [source]) => (
+      count + source.local.verification.width * source.local.verification.height
+    ), 0),
+    evidenceSha256: evidence.digest('hex'),
+  };
+};
+
 const run = () => {
   const require = createRequire(import.meta.url);
   const {
@@ -154,6 +199,7 @@ const run = () => {
     environment: { node: process.version, platform: process.platform, architecture: process.arch },
     fixtureProfile: { identities: fingerprints.length, variantsPerIdentity: 2 },
     fingerprintProfile: PROFILE,
+    verificationReuse: measureVerificationReuse(fingerprints, compareCropLocalItemSourceToCrop),
     resources: {
       generationMilliseconds: summarize(generationMilliseconds),
       comparisonMilliseconds: summarize(comparisonMilliseconds),
