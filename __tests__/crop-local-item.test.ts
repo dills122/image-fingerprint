@@ -141,6 +141,50 @@ describe('crop-local item-color internal experiment', () => {
     expect(evidence.color.informativeZones).toBeGreaterThanOrEqual(2);
   });
 
+  it('keeps full verification evidence exact across source reuse, alignment and policy changes', () => {
+    const pixels = sameLuminanceLayout([255, 0, 0]);
+    const source = fingerprint(pixels);
+    const cropped = fingerprint(crop(pixels, 0, 0, 300, 250));
+    const different = fingerprint(sameLuminanceLayout([0, 130, 0]));
+    const packedSource = structuredClone(packCropLocalItemExperimentFingerprint(source));
+    const original = JSON.stringify(source);
+    const cases = [
+      [cropped, { sparseMaximumContradiction: 0.03 }, 'match'],
+      [different, {}, 'no-match'],
+      [cropped, { minimumInformativeCoverage: 1 }, 'insufficient-evidence'],
+      [source, {}, 'match'],
+    ] as const;
+    for (const [candidate, options, status] of cases) {
+      const fresh = compareCropLocalItemSourceToCrop(
+        structuredClone(source), structuredClone(candidate), options,
+      );
+      expect(fresh.status).toBe(status);
+      expect(fresh.local.verification.verifiedSamples).toBeGreaterThan(0);
+      expect(compareCropLocalItemSourceToCrop(source, candidate, options)).toEqual(fresh);
+      expect(compareCropLocalItemPackedSourceToCrop(
+        packedSource, packCropLocalItemExperimentFingerprint(candidate), options,
+      )).toEqual(fresh);
+    }
+    expect(JSON.stringify(source)).toBe(original);
+  });
+
+  it('refreshes derived planes if a deserialized sketch changes in place', () => {
+    const reference = fingerprint(sameLuminanceLayout([255, 0, 0]));
+    const verification = { ...reference.local.verification };
+    const source = { ...reference, local: { ...reference.local, verification } };
+    const initial = compareCropLocalItemSourceToCrop(source, reference);
+    expect(initial.status).toBe('match');
+    [verification.width, verification.height] = [verification.height, verification.width];
+    expect(compareCropLocalItemSourceToCrop(source, reference))
+      .toEqual(compareCropLocalItemSourceToCrop(structuredClone(source), reference));
+    verification.luminance = '00'.repeat(verification.width * verification.height);
+    const changed = compareCropLocalItemSourceToCrop(structuredClone(source), reference);
+    expect(changed.local.verification).not.toEqual(initial.local.verification);
+    expect(compareCropLocalItemSourceToCrop(source, reference)).toEqual(changed);
+    verification.luminance = '';
+    expect(() => compareCropLocalItemSourceToCrop(source, reference)).toThrow('verification luminance');
+  });
+
   it('rejects same-layout items whose grayscale pixels are intentionally identical', () => {
     const red = fingerprint(sameLuminanceLayout([255, 0, 0]));
     const green = fingerprint(sameLuminanceLayout([0, 130, 0]));

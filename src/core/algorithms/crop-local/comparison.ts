@@ -90,7 +90,11 @@ const WORD_CACHE = new WeakMap<CropLocalFeature, Uint32Array>();
 const REPETITION_CACHE = new WeakMap<readonly CropLocalFeature[], Uint16Array>();
 
 interface DecodedSketch {
+  readonly width: number;
+  readonly height: number;
+  readonly encoded: string;
   readonly luminance: Uint8Array;
+  planes?: VerificationPlanes;
 }
 
 const SKETCH_CACHE = new WeakMap<CropLocalVerificationSketch, DecodedSketch>();
@@ -383,8 +387,17 @@ const hexBytes = (value: string): Uint8Array => {
 
 const decodedSketch = (sketch: CropLocalVerificationSketch): DecodedSketch => {
   const cached = SKETCH_CACHE.get(sketch);
-  if (cached !== undefined) return cached;
+  // Deserialized sketches can be mutable even though the TypeScript fields are readonly.
+  if (
+    cached !== undefined
+    && cached.width === sketch.width
+    && cached.height === sketch.height
+    && cached.encoded === sketch.luminance
+  ) return cached;
   const decoded = {
+    width: sketch.width,
+    height: sketch.height,
+    encoded: sketch.luminance,
     luminance: hexBytes(sketch.luminance),
   };
   SKETCH_CACHE.set(sketch, decoded);
@@ -497,7 +510,8 @@ const verify = (
       valid[index] = 1;
     }
   }
-  const queryPlanes = verificationPlanes(querySketch.luminance, width, height);
+  // Only the source grid is fixed across alignments. The crop is warped for each model.
+  const queryPlanes = querySketch.planes ??= verificationPlanes(querySketch.luminance, width, height);
   const candidatePlanes = verificationPlanes(warped, width, height);
   let verifiedSamples = 0;
   let informativeSamples = 0;
