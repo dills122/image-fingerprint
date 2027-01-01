@@ -140,6 +140,31 @@ pnpm test __tests__/crop-local-scales.test.ts
 the synthetic sources. Both use the same ID filenames and checksum rules as
 `crop-local:evaluate`. The test includes two generated page panels and needs no images.
 
+### Measure feature extraction
+
+The [Node 22 comparison](./extraction-performance-node22.json) covers 91 documents,
+five views each, at both caps. Skipping impossible corners and deferring descriptors
+preserved the combined digest of verbose, packed and filtered fingerprints from
+`a6dc4c7` at each cap.
+
+| Cap | Extraction p50 / p95 before | After | After including filtered verification |
+| --- | ---: | ---: | ---: |
+| 768 px | 249 / 696 ms | 37 / 71 ms | 46 / 82 ms |
+| 1,536 px | 385 / 1,328 ms | 51 / 156 ms | 60 / 169 ms |
+
+Both builds ran on the same machine alongside other work. Extraction times include
+the base item fingerprint. They exclude decoding, packing, comparison and retries.
+The extractor retains the blurred pyramid until selection finishes. The benchmark
+times each cap separately, including on smaller crops.
+
+```sh
+pnpm crop-local:extraction -- --documents /outside-repository/sources --baseline benchmarks/crop-local/extraction-performance-node22.json --output /tmp/extraction.json
+```
+
+For a different subset of the same documents, omit `--baseline` on the first build.
+Use its report as the baseline on the next build. Mismatched subsets or fingerprints
+fail the comparison.
+
 ### Criteria for another holdout
 
 Freeze a new policy before selecting fresh, source-disjoint images and synthetic styles.
@@ -403,6 +428,42 @@ The one frozen evaluation gained nine recall points (44.3% to 53.3%) and added n
 but failed the full gate because normalized-capture recall was 15% against a predeclared 20% floor.
 The corpus is now inspected and must not be used to select a revised policy. Scryfall/Wizards pixels
 remain local-only; the report retains identity, rights notice, provenance, and encoded hashes.
+
+### Distinguish Magic printings of a known card
+
+The separate [reprint panel](./mtg-reprints-v1.json.gz) deliberately repeats names and
+illustrations. It contains metadata and hashes for 383 English paper printings of 40 cards
+across 94 sets. From [Scryfall bulk data](https://scryfall.com/docs/api/bulk-data) we
+selected regular nonfoil printings with high-resolution scans, up to eight sets sharing
+an illustration and two other sets with different art per card. No scan repeats by
+encoded or decoded bytes. This is inspected development data, separate from the holdout.
+
+```sh
+pnpm crop-local:card:reprints -- --images /outside-repository/mtg-reprints-v1/images --output /tmp/reprints.json
+```
+
+Add `--download` to fetch missing JPEGs from Scryfall. Otherwise the run stays offline.
+Changed bytes fail verification. Keep all images outside Git. Card images belong to
+Wizards of the Coast and the respective artists.
+
+Every query is compared with every original of its Oracle card, source first.
+The [Node 22 report](./mtg-reprints-node22.json.gz) retains all 11,103 decisions
+for candidate 3 and the interior check on every acceptance. The latter gave these
+results across 383 queries per row. Ambiguous means the correct printing and at
+least one other printing matched.
+
+| Query | Correct alone | Ambiguous | Wrong only | None | Other set, same art accepted |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original (self-check) | 76 | 307 | 0 | 0 | 983 / 2,094 |
+| 384 px wide JPEG, quality 80 | 107 | 250 | 15 | 11 | 721 / 2,094 |
+| Simulated normalized capture | 70 | 68 | 41 | 204 | 219 / 2,094 |
+
+Neither method accepted any of the 1,224 alternate-art pairs per row. Interior
+verification removed just four same-art matches overall. The resized Lightning
+Bolt from Magic 2010 matched only Magic 2011. Each of the eight resized Arcane Signet
+printings with Dan Murayama Scott's illustration matched all eight sets. Test the
+set symbol and collector line after alignment, and abstain when these regions are missing.
+These synthetic queries do not measure camera performance or search across names.
 
 The TypeScript code, profiles, persisted shapes, and retrieval index remain internal experiments.
 None are exported from the package root.

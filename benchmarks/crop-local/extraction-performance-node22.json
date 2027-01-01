@@ -1,0 +1,186 @@
+{
+  "study": "crop-local-extraction",
+  "sourceIds": [
+    "document-commons-122311959",
+    "document-commons-12871401",
+    "document-commons-137080718",
+    "document-commons-141018760",
+    "document-commons-146207961",
+    "document-commons-146380430",
+    "document-commons-146381967",
+    "document-commons-17718455",
+    "document-commons-17930311",
+    "document-commons-19572454",
+    "document-commons-20102095",
+    "document-commons-20738984",
+    "document-commons-22658123",
+    "document-commons-23229925",
+    "document-commons-23374118",
+    "document-commons-23842785",
+    "document-commons-27329470",
+    "document-commons-28185957",
+    "document-commons-29132534",
+    "document-commons-30030464",
+    "document-commons-32937926",
+    "document-commons-37140762",
+    "document-commons-39116848",
+    "document-commons-39517014",
+    "document-commons-40192908",
+    "document-commons-4180416",
+    "document-commons-42040446",
+    "document-commons-4550928",
+    "document-commons-46308513",
+    "document-commons-50118046",
+    "document-commons-50122919",
+    "document-commons-50123082",
+    "document-commons-50123393",
+    "document-commons-50134843",
+    "document-commons-50134861",
+    "document-commons-50135068",
+    "document-commons-50135521",
+    "document-commons-50138584",
+    "document-commons-50139518",
+    "document-commons-50161317",
+    "document-commons-50295727",
+    "document-commons-50295768",
+    "document-commons-50299875",
+    "document-commons-53118766",
+    "document-commons-58755448",
+    "document-commons-60844272",
+    "document-commons-60844793",
+    "document-commons-60845316",
+    "document-commons-60846130",
+    "document-commons-60848666",
+    "document-commons-60896835",
+    "document-commons-67411097",
+    "document-commons-7981592",
+    "document-commons-7981623",
+    "document-commons-7981748",
+    "document-commons-7981853",
+    "document-commons-7981872",
+    "document-commons-84339506",
+    "document-commons-90980786",
+    "document-commons-90981490",
+    "document-commons-9360574",
+    "document-commons-114480915",
+    "document-commons-114809716",
+    "document-commons-125648923",
+    "document-commons-125664255",
+    "document-commons-126508913",
+    "document-commons-131348916",
+    "document-commons-140699830",
+    "document-commons-143634939",
+    "document-commons-155777369",
+    "document-commons-166537339",
+    "document-commons-166537350",
+    "document-commons-180714257",
+    "document-commons-18959325",
+    "document-commons-21883005",
+    "document-commons-47261426",
+    "document-commons-52500736",
+    "document-commons-55393885",
+    "document-commons-55914018",
+    "document-commons-55914019",
+    "document-commons-55914024",
+    "document-commons-57204531",
+    "document-commons-89310756",
+    "document-commons-89314907",
+    "document-commons-89314963",
+    "document-commons-89349485",
+    "document-commons-89349538",
+    "document-commons-89354502",
+    "document-commons-89357808",
+    "document-commons-89365208",
+    "document-commons-97571151"
+  ],
+  "profile": {
+    "maximumDimension": 768,
+    "maximumFeatures": 128,
+    "maximumFeaturesPerCell": 12,
+    "fastThreshold": 20,
+    "verificationMaximumDimension": 96,
+    "colorVerificationMaximumDimension": 64
+  },
+  "results": [
+    {
+      "maximumDimension": 768,
+      "sha256": "5951cb9f7c92a7bad4eff3245728f79f77e62c63ff845d55b4c9cdf34a145de8",
+      "extractionMs": {
+        "count": 455,
+        "p50": 37.49187499999971,
+        "p95": 70.94766700000037,
+        "maximum": 117.49195800000052
+      },
+      "filteredGenerationMs": {
+        "count": 455,
+        "p50": 45.67895900000076,
+        "p95": 81.75812499999938,
+        "maximum": 150.45483300000342
+      }
+    },
+    {
+      "maximumDimension": 1536,
+      "sha256": "6d55865d21f21e98c0f6332ab23b1e1c60d44f77d91afe725367658730bb9773",
+      "extractionMs": {
+        "count": 455,
+        "p50": 51.22649999999703,
+        "p95": 156.2388749999991,
+        "maximum": 260.8669579999987
+      },
+      "filteredGenerationMs": {
+        "count": 455,
+        "p50": 59.8392079999976,
+        "p95": 168.90599999999904,
+        "maximum": 275.8512499999997
+      }
+    }
+  ],
+  "environment": {
+    "node": "v22.22.1",
+    "arch": "arm64",
+    "platform": "darwin",
+    "sharp": "0.35.6"
+  },
+  "baseline": {
+    "results": [
+      {
+        "maximumDimension": 768,
+        "sha256": "5951cb9f7c92a7bad4eff3245728f79f77e62c63ff845d55b4c9cdf34a145de8",
+        "extractionMs": {
+          "count": 455,
+          "p50": 249.18641600001138,
+          "p95": 695.6903749999983,
+          "maximum": 2452.662000000011
+        },
+        "filteredGenerationMs": {
+          "count": 455,
+          "p50": 259.8949999999895,
+          "p95": 706.6450829999958,
+          "maximum": 2501.3714580000087
+        }
+      },
+      {
+        "maximumDimension": 1536,
+        "sha256": "6d55865d21f21e98c0f6332ab23b1e1c60d44f77d91afe725367658730bb9773",
+        "extractionMs": {
+          "count": 455,
+          "p50": 384.71541699999943,
+          "p95": 1328.3860409999998,
+          "maximum": 2497.4951250000013
+        },
+        "filteredGenerationMs": {
+          "count": 455,
+          "p50": 398.2670410000137,
+          "p95": 1340.6793749999488,
+          "maximum": 2543.442084000002
+        }
+      }
+    ],
+    "environment": {
+      "node": "v22.22.1",
+      "arch": "arm64",
+      "platform": "darwin",
+      "sharp": "0.35.6"
+    }
+  }
+}
