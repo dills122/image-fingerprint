@@ -1,0 +1,510 @@
+{
+  "source": "https://data.scryfall.io/default-cards/default-cards-20261231220651.jsonl.gz",
+  "rights": "Sol Ring printings via Scryfall. Magic: The Gathering © Wizards of the Coast and the respective artists. Local evaluation only.",
+  "cards": [
+    {
+      "id": "0afa0e33-4804-4b00-b625-c2d6b61090fc",
+      "set": "khc",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "104",
+      "setName": "Kaldheim Commander",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/0/a/0afa0e33-4804-4b00-b625-c2d6b61090fc.jpg?1783928297",
+        "width": 488,
+        "height": 680,
+        "sha256": "d70adefb9ce8a0fb17a7528a0c1c83734f8269f7db73928d7c643ed96e4390c6",
+        "byteLength": 79383
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/0/a/0afa0e33-4804-4b00-b625-c2d6b61090fc.jpg?1783928297",
+        "width": 672,
+        "height": 936,
+        "sha256": "00a1a49ff773d38e36c65457648e3a7254243e388136d019b0325c65bae02156",
+        "byteLength": 132812
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "0f003fde-be17-4159-a361-711ed0bee911",
+      "set": "c16",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "272",
+      "setName": "Commander 2016",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/0/f/0f003fde-be17-4159-a361-711ed0bee911.jpg?1783937033",
+        "width": 488,
+        "height": 680,
+        "sha256": "23a1157b9477c4c3308552c10475cdcda2d23cbcfc79153f03b807544c56a6c5",
+        "byteLength": 133985
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/0/f/0f003fde-be17-4159-a361-711ed0bee911.jpg?1783937033",
+        "width": 672,
+        "height": 936,
+        "sha256": "82fc5fb6c7de4a1b936f003f2b78040ce08ff75fcc40413183af196030614dcb",
+        "byteLength": 255101
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "199cde21-5bc3-49cd-acd4-bae3af6e5881",
+      "set": "clb",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "871",
+      "setName": "Commander Legends: Battle for Baldur's Gate",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/1/9/199cde21-5bc3-49cd-acd4-bae3af6e5881.jpg?1783922385",
+        "width": 488,
+        "height": 680,
+        "sha256": "a453793c48029bb7308de82053296e022f3f2ee524bf232d704e371339ecf082",
+        "byteLength": 71868
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/1/9/199cde21-5bc3-49cd-acd4-bae3af6e5881.jpg?1783922385",
+        "width": 672,
+        "height": 936,
+        "sha256": "c889c9d572fe376d1707998c93abb86a68e21504fbb06c1f0a02a7955d3be164",
+        "byteLength": 115202
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "1b3a4537-1d51-47ac-a12e-6b8d68f530e6",
+      "set": "plst",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "C18-222",
+      "setName": "The List",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/1/b/1b3a4537-1d51-47ac-a12e-6b8d68f530e6.jpg?1783931760",
+        "width": 488,
+        "height": 680,
+        "sha256": "ef8657efd5568546bba5e05979ff2a91ae26464b8f57934acb0881067c59d63f",
+        "byteLength": 75728
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/1/b/1b3a4537-1d51-47ac-a12e-6b8d68f530e6.jpg?1783931760",
+        "width": 672,
+        "height": 936,
+        "sha256": "a45a03d06fbf0858655e0df517abb2a1b75b6d9f2e6790fccc05cef52ad7ff20",
+        "byteLength": 127791
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "1b59533a-3e38-495d-873e-2f89fbd08494",
+      "set": "c13",
+      "name": "Sol Ring",
+      "frame": "2003",
+      "collector": "259",
+      "setName": "Commander 2013",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/1/b/1b59533a-3e38-495d-873e-2f89fbd08494.jpg?1783939636",
+        "width": 488,
+        "height": 680,
+        "sha256": "de06c8263efcf2436d3657955af4b2e83052de3cb05f4c698abf24ff2b930300",
+        "byteLength": 122210
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/1/b/1b59533a-3e38-495d-873e-2f89fbd08494.jpg?1783939636",
+        "width": 672,
+        "height": 936,
+        "sha256": "79accb8e1e7777cdf436f5977d5372d5b596f9c3ffc246c2dd7d86803961a44a",
+        "byteLength": 218742
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "286bea73-8ad8-4423-8a7c-8497420fdb54",
+      "set": "c20",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "252",
+      "setName": "Commander 2020",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/2/8/286bea73-8ad8-4423-8a7c-8497420fdb54.jpg?1783931134",
+        "width": 488,
+        "height": 680,
+        "sha256": "f8a7b14410a3a6bd4388ba1b2a2601406c247cfc3560dca5b9911d7290306124",
+        "byteLength": 78269
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/2/8/286bea73-8ad8-4423-8a7c-8497420fdb54.jpg?1783931134",
+        "width": 672,
+        "height": 936,
+        "sha256": "66a638f5cd49ea2bdd72ab22dde9b35cf9711384e429cfb8e8e46fc2229c5099",
+        "byteLength": 131295
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "2c52c96d-e20f-4025-b759-674b36cf0db3",
+      "set": "afc",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "215",
+      "setName": "Forgotten Realms Commander",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/2/c/2c52c96d-e20f-4025-b759-674b36cf0db3.jpg?1783926169",
+        "width": 488,
+        "height": 680,
+        "sha256": "d90b90742f6647bf39668320c255a93f7b953d015368444aa34274fd3623ea6a",
+        "byteLength": 75981
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/2/c/2c52c96d-e20f-4025-b759-674b36cf0db3.jpg?1783926169",
+        "width": 672,
+        "height": 936,
+        "sha256": "4bcff62bccc8e4d68407dc0c82fd7f85dff691ca6fd1bab95f97c130bdb166b6",
+        "byteLength": 127471
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "3459b229-7c46-4f70-87d4-bb31c2c17dd9",
+      "set": "c15",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "268",
+      "setName": "Commander 2015",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/3/4/3459b229-7c46-4f70-87d4-bb31c2c17dd9.jpg?1783938047",
+        "width": 488,
+        "height": 680,
+        "sha256": "0580aefca72c75d1f30b4460941bcc605da6a2c2513b2cc1dbd66420ca2fd56d",
+        "byteLength": 136644
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/3/4/3459b229-7c46-4f70-87d4-bb31c2c17dd9.jpg?1783938047",
+        "width": 672,
+        "height": 936,
+        "sha256": "3c7ba504d942a842ca386474c6202f0c597b4fb3cb817f4c58797a5e9564c2b6",
+        "byteLength": 250807
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "38d347b7-dc17-417a-ab07-29fe99b9a101",
+      "set": "plst",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "C21-263",
+      "setName": "The List",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/3/8/38d347b7-dc17-417a-ab07-29fe99b9a101.jpg?1783924593",
+        "width": 488,
+        "height": 680,
+        "sha256": "520d5a9f299d1855619720b52a12b6bc745b61fe1c6c6fcc0462f905abdf8269",
+        "byteLength": 77348
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/3/8/38d347b7-dc17-417a-ab07-29fe99b9a101.jpg?1783924593",
+        "width": 672,
+        "height": 936,
+        "sha256": "5872af74dfc9f7000dcfb2eb627ddcd13cc56279d99afaa024cb4aaa4bf8bf12",
+        "byteLength": 129967
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "3917f744-b876-47ae-94ad-f72b215ff1e7",
+      "set": "nec",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "161",
+      "setName": "Neon Dynasty Commander",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/3/9/3917f744-b876-47ae-94ad-f72b215ff1e7.jpg?1783923936",
+        "width": 488,
+        "height": 680,
+        "sha256": "d22a68d4be4e4020593fc3a7382e787fb03bfbde1c370deb5fc70b16304baac2",
+        "byteLength": 79708
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/3/9/3917f744-b876-47ae-94ad-f72b215ff1e7.jpg?1783923936",
+        "width": 672,
+        "height": 936,
+        "sha256": "fc93414a80bb886edb1fda06578f404d9fa89f79bb7f65c0aa0c638084e9ddfc",
+        "byteLength": 134797
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "4cbc6901-6a4a-4d0a-83ea-7eefa3b35021",
+      "set": "c21",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "263",
+      "setName": "Commander 2021",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/4/c/4cbc6901-6a4a-4d0a-83ea-7eefa3b35021.jpg?1783927506",
+        "width": 488,
+        "height": 680,
+        "sha256": "511e7a6a27e7dc2d984034e3af5b2f5b5c80eeea08345506a5397c2a4cb90d65",
+        "byteLength": 77256
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/4/c/4cbc6901-6a4a-4d0a-83ea-7eefa3b35021.jpg?1783927506",
+        "width": 672,
+        "height": 936,
+        "sha256": "e31265479847f07f4dd8a5b549058ccc5283499b47a2c937607d579996d46e83",
+        "byteLength": 129759
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "58b26011-e103-45c4-a253-900f4e6b2eeb",
+      "set": "cmr",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "472",
+      "setName": "Commander Legends",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/5/8/58b26011-e103-45c4-a253-900f4e6b2eeb.jpg?1783928686",
+        "width": 488,
+        "height": 680,
+        "sha256": "27641ce075a1b7998db4fed610494fa713d96e7e41dcfcc1efa221400f99e430",
+        "byteLength": 76956
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/5/8/58b26011-e103-45c4-a253-900f4e6b2eeb.jpg?1783928686",
+        "width": 672,
+        "height": 936,
+        "sha256": "a72974edc7563740fcbe650f422417f46b36daff0ba847c1baf05b196612244c",
+        "byteLength": 127130
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "71357a3d-9a9f-4ec6-8e01-1966b220206c",
+      "set": "cmd",
+      "name": "Sol Ring",
+      "frame": "2003",
+      "collector": "261",
+      "setName": "Commander 2011",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/7/1/71357a3d-9a9f-4ec6-8e01-1966b220206c.jpg?1783941155",
+        "width": 488,
+        "height": 680,
+        "sha256": "ba2589cdae3d7ca9f78cd8ddc4f1060ee81b682e1b18b38846b62843d25a9a93",
+        "byteLength": 81807
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/7/1/71357a3d-9a9f-4ec6-8e01-1966b220206c.jpg?1783941155",
+        "width": 672,
+        "height": 936,
+        "sha256": "82386cd521da179c84b1ff6a002910fb0d0d58f163e92b710a847e015ebb8748",
+        "byteLength": 131237
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "83a0f2eb-2f6d-4aaa-b7a9-ea06d5de7eca",
+      "set": "c18",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "222",
+      "setName": "Commander 2018",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/8/3/83a0f2eb-2f6d-4aaa-b7a9-ea06d5de7eca.jpg?1783934257",
+        "width": 488,
+        "height": 680,
+        "sha256": "ceedc34553b94f7100c3c9fba12b3a25d998d4781140b9020347b519fe508149",
+        "byteLength": 77733
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/8/3/83a0f2eb-2f6d-4aaa-b7a9-ea06d5de7eca.jpg?1783934257",
+        "width": 672,
+        "height": 936,
+        "sha256": "dc3e7d14e87aa9b2e5202792df6bf221174184e14fc02bdcdbeb8d106862fb1a",
+        "byteLength": 131262
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "8a5edac3-855a-4820-b913-44de5b29b7d0",
+      "set": "znc",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "120",
+      "setName": "Zendikar Rising Commander",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/8/a/8a5edac3-855a-4820-b913-44de5b29b7d0.jpg?1783929448",
+        "width": 488,
+        "height": 680,
+        "sha256": "bb64d24163f6aaa78f2560bd3561447a4eba416cef51dc48490833627893fb76",
+        "byteLength": 76640
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/8/a/8a5edac3-855a-4820-b913-44de5b29b7d0.jpg?1783929448",
+        "width": 672,
+        "height": 936,
+        "sha256": "2c31a4c8e9c380ad8c3613739fefce8de9756d8c0b7ec97bd5291a6a6de6e475",
+        "byteLength": 127831
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "b79cb394-eb91-4b3b-91d4-c6a0f723feb1",
+      "set": "c14",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "270",
+      "setName": "Commander 2014",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/b/7/b79cb394-eb91-4b3b-91d4-c6a0f723feb1.jpg?1783938815",
+        "width": 488,
+        "height": 680,
+        "sha256": "f336ded9d57cb5d0501990185af16c9c08cbca5ffe66ae5eca3ec5a5f0ffee20",
+        "byteLength": 143963
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/b/7/b79cb394-eb91-4b3b-91d4-c6a0f723feb1.jpg?1783938815",
+        "width": 672,
+        "height": 936,
+        "sha256": "62c47c769f12a5fcffde6bb432f7c8f47af08ed4773b21159d11d2a4abc856cd",
+        "byteLength": 262815
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "beebe533-29b9-4041-ab66-0a8233c50d56",
+      "set": "dmc",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "190",
+      "setName": "Dominaria United Commander",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/b/e/beebe533-29b9-4041-ab66-0a8233c50d56.jpg?1783921397",
+        "width": 488,
+        "height": 680,
+        "sha256": "63d49d2058edc50a60a38469f8f5f850294eb923d9562e980dc5c3168c9882e1",
+        "byteLength": 74038
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/b/e/beebe533-29b9-4041-ab66-0a8233c50d56.jpg?1783921397",
+        "width": 672,
+        "height": 936,
+        "sha256": "cfec8bd61de6439840d0e22afc5e378f86e75aadc8ca7d85a31b57355591c7c1",
+        "byteLength": 118598
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "c6399a22-cebf-4c1d-a23e-4c68f784ac1b",
+      "set": "c17",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "223",
+      "setName": "Commander 2017",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/c/6/c6399a22-cebf-4c1d-a23e-4c68f784ac1b.jpg?1783935863",
+        "width": 488,
+        "height": 680,
+        "sha256": "bb33bc50dd239b4728fce8fc7c62cfd3184bcdd576f3fa1596c552b98a4fdae6",
+        "byteLength": 82875
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/c/6/c6399a22-cebf-4c1d-a23e-4c68f784ac1b.jpg?1783935863",
+        "width": 672,
+        "height": 936,
+        "sha256": "41936a66fae9987ca7bff985b9c5672058959f9ef2c3854040795abd01919736",
+        "byteLength": 140474
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "e672d408-997c-4a19-810a-3da8411eecf2",
+      "set": "c19",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "221",
+      "setName": "Commander 2019",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/e/6/e672d408-997c-4a19-810a-3da8411eecf2.jpg?1783932725",
+        "width": 488,
+        "height": 680,
+        "sha256": "538d945f15926ff0fc651e33e4c331a954036546516125f522aea1acd83f914b",
+        "byteLength": 77957
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/e/6/e672d408-997c-4a19-810a-3da8411eecf2.jpg?1783932725",
+        "width": 672,
+        "height": 936,
+        "sha256": "122f2abb6bb4a84ac30c288509eb0a10c141db3240e07aa99bc9374097b0d248",
+        "byteLength": 130775
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "f48f7190-9ee3-477f-8b25-91e8c2916624",
+      "set": "cma",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "231",
+      "setName": "Commander Anthology",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/f/4/f48f7190-9ee3-477f-8b25-91e8c2916624.jpg?1783936209",
+        "width": 488,
+        "height": 680,
+        "sha256": "ef664d371980eb1026c0e5bf3fb7b2bc8814f75f0ee898731720f36efcf111ec",
+        "byteLength": 84442
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/f/4/f48f7190-9ee3-477f-8b25-91e8c2916624.jpg?1783936209",
+        "width": 672,
+        "height": 936,
+        "sha256": "8e4b9a8f4e53ce8702c14aff89bc5d7f8f2e37776f9ea81b89dd41846f322d67",
+        "byteLength": 144357
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    },
+    {
+      "id": "f9a32f17-49c4-4654-a087-1ba474f37377",
+      "set": "cm2",
+      "name": "Sol Ring",
+      "frame": "2015",
+      "collector": "217",
+      "setName": "Commander Anthology Volume II",
+      "artist": "Mike Bierek",
+      "normal": {
+        "url": "https://cards.scryfall.io/normal/front/f/9/f9a32f17-49c4-4654-a087-1ba474f37377.jpg?1783934698",
+        "width": 488,
+        "height": 680,
+        "sha256": "997f602ed0483c8fd1c78e48964dd4832b9bbd721d5fe8e17b880a351a8a8869",
+        "byteLength": 76083
+      },
+      "large": {
+        "url": "https://cards.scryfall.io/large/front/f/9/f9a32f17-49c4-4654-a087-1ba474f37377.jpg?1783934698",
+        "width": 672,
+        "height": 936,
+        "sha256": "e6746d7312dfa3973ffd121f7681ca5de3ca0b72d52795a5cded22a0b72874e7",
+        "byteLength": 127736
+      },
+      "illustration_id": "146aaae4-93f4-409a-be32-010e86d137da"
+    }
+  ]
+}
