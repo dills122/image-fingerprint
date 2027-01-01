@@ -2,14 +2,16 @@
 
 const BITS = 16;
 const TOTAL_BITS = BITS * BITS;
+const LANDSCAPE_WIDTH = 576;
+const PORTRAIT_HEIGHT = 544;
 const THEME_KEY = 'image-fingerprint-theme';
 
 const state = {
   mode: 'reencode',
   image: null,
-  objectUrl: null,
+  loadId: 0,
   renderId: 0,
-  sourceCanvas: null,
+  source: null,
 };
 
 const elements = {
@@ -34,8 +36,6 @@ const elements = {
   labStage: document.querySelector('#lab-stage'),
   tabs: [...document.querySelectorAll('[role="tab"]')],
   sampleCards: [...document.querySelectorAll('.sample-card')],
-  copyButton: document.querySelector('#copy-code'),
-  apiCode: document.querySelector('#api-code'),
   themeToggle: document.querySelector('#theme-toggle'),
 };
 
@@ -45,7 +45,7 @@ function setTheme(theme, persist = false) {
   elements.themeToggle.setAttribute('aria-pressed', String(dusk));
   elements.themeToggle.setAttribute(
     'aria-label',
-    dusk ? 'Switch to light theme' : 'Switch to warm dusk theme',
+    dusk ? 'Switch to light theme' : 'Switch to dark theme',
   );
 
   if (persist) {
@@ -55,7 +55,6 @@ function setTheme(theme, persist = false) {
       // The theme still works for this page when storage is unavailable.
     }
   }
-  if (state.image) updateLab();
 }
 
 function median(values) {
@@ -125,36 +124,34 @@ function hammingDistance(firstBits, secondBits) {
   );
 }
 
-function canvasPaper() {
-  return getComputedStyle(document.documentElement)
-    .getPropertyValue('--color-paper')
-    .trim();
-}
+function drawContained(context, image, width, height, crop = 0) {
+  const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight);
+  const drawWidth = image.naturalWidth * scale;
+  const drawHeight = image.naturalHeight * scale;
+  const insetX = image.naturalWidth * crop;
+  const insetY = image.naturalHeight * crop;
 
-function drawContained(context, image, width, height) {
-  const scale = Math.min(width / image.width, height / image.height);
-  const drawWidth = image.width * scale;
-  const drawHeight = image.height * scale;
-  const x = (width - drawWidth) / 2;
-  const y = (height - drawHeight) / 2;
-
-  context.clearRect(0, 0, width, height);
-  context.fillStyle = canvasPaper();
+  // The backing color is part of the input. Keep it independent of the site theme.
+  context.fillStyle = '#fff';
   context.fillRect(0, 0, width, height);
-  context.drawImage(image, x, y, drawWidth, drawHeight);
+  context.drawImage(
+    image,
+    insetX, insetY, image.naturalWidth - insetX * 2, image.naturalHeight - insetY * 2,
+    (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight,
+  );
 }
 
-function drawSource() {
-  const canvas = elements.sourcePreview;
+function drawSource(image, canvas) {
+  // Keep whole blocks along each axis, with the original 384 × 544 canvas for card scans.
+  const aspect = image.naturalWidth / image.naturalHeight;
+  const wholeBlocks = (size) => Math.max(1, Math.round(size / BITS)) * BITS;
+  const width = aspect >= 1 ? LANDSCAPE_WIDTH : wholeBlocks(PORTRAIT_HEIGHT * aspect);
+  const height = aspect >= 1 ? wholeBlocks(LANDSCAPE_WIDTH / aspect) : PORTRAIT_HEIGHT;
+  canvas.width = width;
+  canvas.height = height;
   const context = canvas.getContext('2d', { willReadFrequently: true });
-  drawContained(
-    context,
-    state.image,
-    canvas.width,
-    canvas.height,
-  );
-  state.sourceCanvas = canvas;
-  return canvas;
+  drawContained(context, image, width, height);
+  return blockHash(context.getImageData(0, 0, width, height));
 }
 
 function canvasToImage(canvas, quality) {
@@ -185,41 +182,22 @@ async function transformedCanvas() {
   canvas.width = elements.resultCanvas.width;
   canvas.height = elements.resultCanvas.height;
   const context = canvas.getContext('2d', { willReadFrequently: true });
-  const value = Number(elements.strength.value);
-
-  if (state.mode === 'brightness') {
-    context.filter = `brightness(${value}%)`;
-    drawContained(context, state.image, canvas.width, canvas.height);
-    context.filter = 'none';
-    return canvas;
-  }
-
+  const strength = Number(elements.strength.value) / 100;
   if (state.mode === 'crop') {
-    const ratio = value / 100;
-    const cropX = state.image.width * ratio;
-    const cropY = state.image.height * ratio;
-    const cropWidth = Math.max(1, state.image.width - cropX * 2);
-    const cropHeight = Math.max(1, state.image.height - cropY * 2);
-    context.fillStyle = canvasPaper();
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(
-      state.image,
-      cropX,
-      cropY,
-      cropWidth,
-      cropHeight,
-      0,
-      0,
-      canvas.width,
-      canvas.height,
-    );
-    return canvas;
+    drawContained(context, state.image, canvas.width, canvas.height, strength);
+  } else if (state.mode === 'brightness') {
+    const pixels = elements.sourcePreview.getContext('2d')
+      .getImageData(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      pixels.data[i] *= strength;
+      pixels.data[i + 1] *= strength;
+      pixels.data[i + 2] *= strength;
+    }
+    context.putImageData(pixels, 0, 0);
+  } else {
+    const encoded = await canvasToImage(elements.sourcePreview, strength);
+    context.drawImage(encoded, 0, 0);
   }
-
-  drawContained(context, state.image, canvas.width, canvas.height);
-  const encoded = await canvasToImage(canvas, value / 100);
-  context.clearRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(encoded, 0, 0, canvas.width, canvas.height);
   return canvas;
 }
 
@@ -227,7 +205,7 @@ function classifySimilarity(percent, distance) {
   if (distance === 0) {
     return [
       'Same fingerprint',
-      'The transform changed pixels, but none of the 256 fingerprint bits moved.',
+      'All 256 bits agree. Different files can share a fingerprint.',
     ];
   }
   if (percent >= 95) {
@@ -244,8 +222,8 @@ function classifySimilarity(percent, distance) {
   }
   if (percent >= 70) {
     return [
-      'Needs your threshold',
-      'The relationship is plausible, but the changed region is now substantial.',
+      'Review this pair',
+      'Several regions changed. Check the distance against your own cutoff.',
     ];
   }
   return [
@@ -259,9 +237,9 @@ function drawHashMap(container, bits, comparisonBits) {
   bits.forEach((bit, index) => {
     const cell = document.createElement('span');
     cell.className = 'hash-map__cell';
-    if (bit === 1) cell.classList.add('hash-map__cell--one');
+    if (bit === 1) cell.classList.add('bit-one');
     if (comparisonBits && bit !== comparisonBits[index]) {
-      cell.classList.add('hash-map__cell--changed');
+      cell.classList.add('bit-changed');
     }
     fragment.append(cell);
   });
@@ -276,7 +254,7 @@ async function updateLab() {
   elements.scoreLabel.textContent = 'Calculating…';
 
   try {
-    const sourceCanvas = drawSource();
+    const source = state.source;
     const transformed = await transformedCanvas();
     if (renderId !== state.renderId) return;
 
@@ -284,16 +262,12 @@ async function updateLab() {
     resultContext.clearRect(0, 0, elements.resultCanvas.width, elements.resultCanvas.height);
     resultContext.drawImage(transformed, 0, 0);
 
-    const sourceData = sourceCanvas
-      .getContext('2d', { willReadFrequently: true })
-      .getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
     const resultData = resultContext.getImageData(
       0,
       0,
       elements.resultCanvas.width,
       elements.resultCanvas.height,
     );
-    const source = blockHash(sourceData);
     const result = blockHash(resultData);
     const distance = hammingDistance(source.bits, result.bits);
     const percent = Math.round((1 - distance / TOTAL_BITS) * 100);
@@ -308,6 +282,13 @@ async function updateLab() {
     drawHashMap(elements.sourceHashMap, source.bits, result.bits);
     drawHashMap(elements.resultHashMap, result.bits, source.bits);
   } catch (error) {
+    if (renderId !== state.renderId) return;
+    elements.resultCanvas.getContext('2d').clearRect(0, 0, elements.resultCanvas.width, elements.resultCanvas.height);
+    elements.resultHashMap.replaceChildren();
+    elements.sourceHashMap.replaceChildren();
+    elements.resultHash.textContent = '—';
+    elements.sourceHash.textContent = '—';
+    elements.hashDistance.textContent = '—';
     elements.similarity.textContent = '—';
     elements.scoreLabel.textContent = 'The preview could not be calculated.';
     elements.scoreNote.textContent = 'Try another JPG, PNG, or WebP image.';
@@ -319,6 +300,13 @@ async function updateLab() {
   }
 }
 
+function showStrength() {
+  const { valueAsNumber, min, max } = elements.strength;
+  const percent = (valueAsNumber - Number(min)) / (Number(max) - Number(min)) * 100;
+  elements.strength.style.setProperty('--fill', `${percent}%`);
+  elements.strengthValue.textContent = `${valueAsNumber}%`;
+}
+
 function setMode(mode) {
   state.mode = mode;
   const modeSettings = {
@@ -328,7 +316,7 @@ function setMode(mode) {
       max: 100,
       value: 65,
       help: 'Re-encodes the preview before hashing.',
-      caption: 'JPEG re-encode',
+      caption: 'Compressed',
     },
     brightness: {
       label: 'Brightness',
@@ -336,7 +324,7 @@ function setMode(mode) {
       max: 140,
       value: 112,
       help: 'Changes every pixel’s brightness.',
-      caption: 'Brightness-adjusted',
+      caption: 'Adjusted',
     },
     crop: {
       label: 'Crop per edge',
@@ -344,7 +332,7 @@ function setMode(mode) {
       max: 18,
       value: 6,
       help: 'Removes content from all four edges.',
-      caption: 'Centre crop',
+      caption: 'Cropped',
     },
   }[mode];
 
@@ -357,11 +345,10 @@ function setMode(mode) {
   elements.strength.min = modeSettings.min;
   elements.strength.max = modeSettings.max;
   elements.strength.value = modeSettings.value;
-  elements.strengthValue.textContent = `${modeSettings.value}%`;
+  showStrength();
   elements.strengthHelp.textContent = modeSettings.help;
   elements.resultCaption.textContent = modeSettings.caption;
   elements.labStage.setAttribute('aria-labelledby', `tab-${mode}`);
-  updateLab();
 }
 
 function selectCardButton(selectedButton) {
@@ -370,91 +357,87 @@ function selectCardButton(selectedButton) {
   });
 }
 
-function loadImage(source, description) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => {
-      state.image = image;
-      elements.fileStatus.textContent = `${description} Pixels stay in this browser.`;
-      elements.fileInput.removeAttribute('aria-invalid');
-      updateLab().then(resolve);
-    };
-    image.onerror = () => reject(new Error('The image could not be read.'));
-    image.src = source;
-  });
+async function loadImage(source, description, button = null) {
+  const request = ++state.loadId;
+  const image = new Image();
+  image.src = source;
+  try {
+    await image.decode();
+    if (request !== state.loadId) return;
+    state.image = image;
+    state.source = drawSource(image, elements.sourcePreview);
+    elements.resultCanvas.width = elements.sourcePreview.width;
+    elements.resultCanvas.height = elements.sourcePreview.height;
+    elements.labStage.classList.toggle('portrait', image.naturalHeight > image.naturalWidth);
+    selectCardButton(button);
+    elements.fileStatus.textContent = description;
+    elements.fileInput.removeAttribute('aria-invalid');
+    await updateLab();
+  } catch {
+    if (request !== state.loadId) return;
+    elements.fileInput.setAttribute('aria-invalid', 'true');
+    elements.fileStatus.textContent = 'Could not read the image. Choose a JPG, PNG, or WebP.';
+  }
 }
 
 elements.sampleCards.forEach((button) => {
   button.addEventListener('click', () => {
-    if (state.objectUrl) {
-      URL.revokeObjectURL(state.objectUrl);
-      state.objectUrl = null;
-    }
     elements.fileInput.value = '';
-    selectCardButton(button);
-    loadImage(button.dataset.cardSrc, `${button.dataset.cardName} loaded.`).catch((error) => {
-      elements.fileStatus.textContent = `${error.message} Try another sample.`;
-    });
+    loadImage(button.dataset.sampleSrc, button.title, button);
   });
 });
 
 elements.tabs.forEach((tab, index) => {
-  tab.addEventListener('click', () => setMode(tab.dataset.mode));
+  tab.addEventListener('click', () => {
+    setMode(tab.dataset.mode);
+    updateLab();
+  });
   tab.addEventListener('keydown', (event) => {
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();
     const direction = event.key === 'ArrowRight' ? 1 : -1;
     const target = elements.tabs[(index + direction + elements.tabs.length) % elements.tabs.length];
     target.focus({ preventScroll: true });
-    setMode(target.dataset.mode);
+    target.click();
   });
 });
 
 elements.strength.addEventListener('input', () => {
-  elements.strengthValue.textContent = `${elements.strength.value}%`;
+  showStrength();
   updateLab();
 });
 
-elements.fileInput.addEventListener('change', () => {
+elements.fileInput.addEventListener('change', async () => {
   const [file] = elements.fileInput.files;
   if (!file) return;
-  if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
-  state.objectUrl = URL.createObjectURL(file);
-  selectCardButton(null);
-  loadImage(state.objectUrl, `${file.name} loaded.`).catch((error) => {
-    elements.fileInput.setAttribute('aria-invalid', 'true');
-    elements.fileStatus.textContent = `${error.message} Choose a JPG, PNG, or WebP image.`;
-  });
+  const url = URL.createObjectURL(file);
+  try {
+    await loadImage(url, file.name);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 });
 
 elements.controls.addEventListener('reset', (event) => {
   event.preventDefault();
-  elements.fileInput.value = '';
-  elements.fileInput.removeAttribute('aria-invalid');
-  if (state.objectUrl) {
-    URL.revokeObjectURL(state.objectUrl);
-    state.objectUrl = null;
-  }
-  const defaultCard = elements.sampleCards[0];
-  selectCardButton(defaultCard);
   setMode('reencode');
-  loadImage(defaultCard.dataset.cardSrc, `${defaultCard.dataset.cardName} loaded.`);
+  elements.sampleCards[0].click();
 });
 
-elements.copyButton.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(elements.apiCode.textContent);
-    elements.copyButton.dataset.state = 'success';
-    elements.copyButton.textContent = 'Copied';
-  } catch {
-    elements.copyButton.dataset.state = 'error';
-    elements.copyButton.textContent = 'Copy failed';
-  }
-
-  window.setTimeout(() => {
-    delete elements.copyButton.dataset.state;
-    elements.copyButton.textContent = 'Copy code';
-  }, 2500);
+document.querySelectorAll('[data-copy]').forEach((button) => {
+  const status = button.querySelector('[role="status"]');
+  const label = status.textContent;
+  let timeout;
+  button.addEventListener('click', async () => {
+    clearTimeout(timeout);
+    try {
+      await navigator.clipboard.writeText(document.getElementById(button.dataset.copy).textContent);
+      status.textContent = 'Copied';
+    } catch {
+      status.textContent = 'Copy failed';
+    }
+    timeout = setTimeout(() => { status.textContent = label; }, 2500);
+  });
 });
 
 elements.themeToggle.addEventListener('click', () => {
@@ -476,11 +459,25 @@ colourPreference.addEventListener('change', (event) => {
 
 setTheme(document.documentElement.dataset.theme === 'dusk' ? 'dusk' : 'light');
 
-const defaultCard = elements.sampleCards[0];
-loadImage(defaultCard.dataset.cardSrc, `${defaultCard.dataset.cardName} loaded.`).catch((error) => {
-  elements.fileStatus.textContent = `${error.message} Run the Astro site from the repository root.`;
-});
+showStrength();
+elements.sampleCards[0].click();
 
-window.requestAnimationFrame(() => {
-  document.documentElement.classList.add('is-ready');
+const reveal = document.querySelector('#reveal');
+function setReveal() {
+  reveal.parentElement.style.setProperty('--split', `${reveal.value}%`);
+  reveal.setAttribute('aria-valuetext', `${reveal.value}% original image`);
+}
+reveal.addEventListener('input', setReveal);
+
+// Keep the introductory example independent of any image chosen in the lab.
+const original = document.querySelector('#original');
+original.decode().then(() => {
+  const canvas = document.createElement('canvas');
+  const { bits } = drawSource(original, canvas);
+  drawHashMap(document.querySelector('#hero-map'), bits);
+  drawHashMap(document.querySelector('#step-map'), bits);
+  document.querySelector('#brightness-grid').getContext('2d').drawImage(canvas, 0, 0, BITS, BITS);
+  setReveal();
+}).catch(() => {
+  document.querySelector('.hero-figure').hidden = true;
 });

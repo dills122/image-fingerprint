@@ -1,0 +1,113 @@
+---
+import Icon from './Icon.astro';
+
+const { base } = Astro.props;
+const samples = [
+  { name: 'Alpine peak', file: 'alpine.webp', width: 1536, height: 1024 },
+  { name: 'Lightning Bolt', detail: 'Magic 2011 · 149', file: 'cards/lightning-bolt.jpg' },
+  { name: 'Sol Ring', detail: 'Commander 2021 · 263', file: 'cards/sol-ring.jpg' },
+  { name: 'Counterspell', detail: 'Modern Horizons 2 · 267', file: 'cards/counterspell.jpg' },
+];
+---
+
+<section id="playground" class="band" aria-labelledby="playground-title">
+  <div class="shell">
+    <div class="section-heading">
+      <div>
+        <h2 id="playground-title">Playground</h2>
+        <p>Change an image and see how its fingerprint responds.</p>
+      </div>
+      <span class="privacy"><Icon name="lock" size={16} /> Images stay in your browser</span>
+    </div>
+
+    <div class="lab" id="lab">
+      <form id="hash-controls">
+        <fieldset>
+          <legend>Source image</legend>
+          <div class="sample-picker">
+            {samples.map((sample, index) => (
+              <button
+                class="sample-card"
+                type="button"
+                data-sample-src={base + sample.file}
+                aria-label={sample.name}
+                title={[sample.name, sample.detail].filter(Boolean).join(' · ')}
+                aria-pressed={index === 0 ? 'true' : 'false'}
+              >
+                <img src={base + sample.file} width={sample.width ?? 488} height={sample.height ?? 680} alt="" loading="lazy" />
+                <Icon name="check" size={17} />
+              </button>
+            ))}
+          </div>
+          <p class="hint" id="file-status" role="status">Loading Alpine peak…</p>
+          <label class="button upload">
+            <Icon name="upload" size={16} /> Upload image
+            <input id="file-input" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="file-status" />
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>Transformation</legend>
+          <div class="mode-tabs" role="tablist" aria-label="Image transformations">
+            <button id="tab-reencode" type="button" role="tab" aria-selected="true" aria-controls="lab-stage" data-mode="reencode">Compress</button>
+            <button id="tab-brightness" type="button" role="tab" aria-selected="false" aria-controls="lab-stage" data-mode="brightness" tabindex="-1">Brighten</button>
+            <button id="tab-crop" type="button" role="tab" aria-selected="false" aria-controls="lab-stage" data-mode="crop" tabindex="-1">Crop</button>
+          </div>
+          <div class="range-heading">
+            <label id="strength-label" for="strength">JPEG quality</label>
+            <output id="strength-value" for="strength">65%</output>
+          </div>
+          <input id="strength" type="range" min="20" max="100" value="65" aria-describedby="strength-help" />
+          <p class="hint" id="strength-help">Re-encodes the preview before hashing.</p>
+        </fieldset>
+        <button class="reset" type="reset"><Icon name="reset" size={15} /> Reset example</button>
+      </form>
+
+      <div class="lab-stage" id="lab-stage" role="tabpanel" aria-labelledby="tab-reencode">
+        <div class="pair">
+          <figure>
+            <figcaption>Original</figcaption>
+            <div class="preview">
+              <canvas id="source-preview" width="576" height="384" aria-label="Original image"></canvas>
+            </div>
+          </figure>
+          <figure>
+            <figcaption id="result-caption">Compressed</figcaption>
+            <div class="preview">
+              <canvas id="result-canvas" width="576" height="384" aria-label="Transformed image"></canvas>
+            </div>
+          </figure>
+        </div>
+
+        <div class="readout">
+          <div class="score" role="status" aria-atomic="true">
+            <div class="score-line"><strong id="similarity">—</strong> similarity</div>
+            <p id="score-label">Calculating…</p>
+            <p id="score-note" class="hint"></p>
+          </div>
+          <div class="comparison">
+            <div class="maps" aria-hidden="true">
+              <div class="hash-map" id="source-hash-map"></div>
+              <Icon name="arrow" />
+              <div class="hash-map" id="result-hash-map"></div>
+            </div>
+            <p id="hash-distance">— of 256 bits differ</p>
+          </div>
+        </div>
+
+        <details class="hash-details">
+          <summary>Fingerprint details</summary>
+            <p>Each square represents one bit. Orange marks the positions that changed between the original and the result.</p>
+          <div class="legend">
+            <span><i></i>0</span><span><i class="bit-one"></i>1</span><span><i class="bit-changed"></i>Changed</span>
+          </div>
+          <dl>
+            <div><dt>Original</dt><dd><code id="source-hash">—</code></dd></div>
+            <div><dt>Result</dt><dd><code id="result-hash">—</code></dd></div>
+          </dl>
+          <p>This BlockHash demo divides unchanged bits by 256 to show similarity. Choose a distance threshold with your own images and measure how often it misses a copy or accepts a false match.</p>
+        </details>
+      </div>
+    </div>
+    <noscript>Enable JavaScript to compare images in the playground.</noscript>
+  </div>
+</section>

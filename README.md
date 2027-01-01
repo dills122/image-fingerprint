@@ -199,6 +199,16 @@ pnpm exec playwright install chromium firefox webkit
 pnpm test:browser
 ```
 
+### Playground
+
+Run `pnpm site:dev` and open `/site/` on the local server. Drag the divider to
+reveal the sample's 256-bit fingerprint. Try a card scan or choose a local JPG,
+PNG, or WebP to compare compression, brightness, and cropping. The site uses a
+browser-only BlockHash teaching implementation. Files stay on your device.
+
+With Playwright Chromium installed, run `pnpm --dir site test` to build the
+static site and check its layout, local assets, and interactions offline.
+
 ## Releasing
 
 Update the package version and [changelog](./CHANGELOG.md), write `docs/releases/<version>.md`
