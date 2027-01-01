@@ -80,9 +80,10 @@ prepares both scales to compare them on identical pixels. Retry counts describe
 which decisions needed a second comparison. These local timings overlapped
 other checks and cannot establish release performance.
 
-Next, test whether a cheaper feature pass can preserve the repeated-page
-gains. Keep the challenging borders and add real forms with aligned text and
-small field changes. Check portable exactness and costs before freezing a
+A [faster feature pass](./README.md#measure-feature-extraction) preserved
+fingerprints on all 455 document views at both caps. The second comparison
+still runs on nearly every negative. Next, measure the total retry cost and
+test real forms with aligned text and small field changes before freezing a
 policy for a [new holdout](./README.md#criteria-for-another-holdout).
 
 [Run the study](./README.md#test-document-scales-and-weak-alignments) or inspect

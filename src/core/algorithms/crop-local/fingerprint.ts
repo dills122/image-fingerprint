@@ -55,14 +55,7 @@ const CIRCLE = [
   [0, 3], [-1, 3], [-2, 2], [-3, 1],
   [-3, 0], [-3, -1], [-2, -2], [-1, -3],
 ] as const;
-const FAST_CIRCLE_X = Int8Array.from([
-  ...CIRCLE.map(([x]) => x),
-  ...CIRCLE.slice(0, 8).map(([x]) => x),
-]);
-const FAST_CIRCLE_Y = Int8Array.from([
-  ...CIRCLE.map(([, y]) => y),
-  ...CIRCLE.slice(0, 8).map(([, y]) => y),
-]);
+const FAST_CIRCLE = [...CIRCLE, ...CIRCLE.slice(0, 8)];
 const ORIENTATION_EXTENTS = Int8Array.from(
   { length: PATCH_RADIUS * 2 + 1 },
   (_, index) => Math.floor(Math.sqrt(PATCH_RADIUS ** 2 - (index - PATCH_RADIUS) ** 2)),
@@ -407,21 +400,32 @@ const blurThreeByThree = (input: Uint8Array, width: number, height: number): Uin
 
 const fastScore = (
   pixels: Uint8Array,
-  width: number,
-  x: number,
-  y: number,
+  offsets: Int32Array,
+  position: number,
   threshold: number,
 ): number => {
-  const center = pixels[y * width + x];
+  const center = pixels[position];
+  // Any arc of nine on a 16-point circle contains at least one point of
+  // every opposite pair. Rule out both polarities before scoring the ring.
+  const high = center + threshold;
+  const low = center - threshold;
+  let bright = true;
+  let dark = true;
+  for (let i = 0; i < 8; i += 2) {
+    const offset = offsets[i];
+    const a = pixels[position + offset];
+    const b = pixels[position - offset];
+    bright = bright && (a > high || b > high);
+    dark = dark && (a < low || b < low);
+    if (!bright && !dark) return 0;
+  }
   let brightRun = 0;
   let darkRun = 0;
   let brightMinimum = 255;
   let darkMinimum = 255;
   let score = 0;
   for (let index = 0; index < 24; index += 1) {
-    const offsetX = FAST_CIRCLE_X[index];
-    const offsetY = FAST_CIRCLE_Y[index];
-    const difference = pixels[(y + offsetY) * width + x + offsetX] - center;
+    const difference = pixels[position + offsets[index]] - center;
     if (difference > threshold) {
       brightRun += 1;
       brightMinimum = Math.min(brightMinimum, difference);
@@ -440,6 +444,40 @@ const fastScore = (
     if (darkRun >= 9) score = Math.max(score, darkMinimum);
   }
   return score;
+};
+
+// Bucket the local maxima by their byte response. Within a bucket the scan
+// order already breaks ties by y then x, even after mapping back to the source.
+const detectCorners = (pixels: Uint8Array, width: number, height: number, threshold: number) => {
+  const offsets = Int32Array.from(FAST_CIRCLE, ([x, y]) => y * width + x);
+  const scores = new Uint8Array(width * height);
+  for (let y = DESCRIPTOR_BORDER; y < height - DESCRIPTOR_BORDER; y += 1) {
+    for (let x = DESCRIPTOR_BORDER; x < width - DESCRIPTOR_BORDER; x += 1) {
+      const index = y * width + x;
+      scores[index] = fastScore(pixels, offsets, index, threshold);
+    }
+  }
+  const peaks: number[][] = [];
+  for (let y = DESCRIPTOR_BORDER; y < height - DESCRIPTOR_BORDER; y += 1) {
+    for (let x = DESCRIPTOR_BORDER; x < width - DESCRIPTOR_BORDER; x += 1) {
+      const index = y * width + x;
+      const response = scores[index];
+      if (response === 0) continue;
+      let maximum = true;
+      for (let offsetY = -1; offsetY <= 1 && maximum; offsetY += 1) {
+        for (let offsetX = -1; offsetX <= 1; offsetX += 1) {
+          if (offsetX === 0 && offsetY === 0) continue;
+          const neighbor = index + offsetY * width + offsetX;
+          if (scores[neighbor] > response || (scores[neighbor] === response && neighbor < index)) {
+            maximum = false;
+            break;
+          }
+        }
+      }
+      if (maximum) (peaks[response] ??= []).push(index);
+    }
+  }
+  return peaks;
 };
 
 const orientationBin = (pixels: Uint8Array, width: number, x: number, y: number): number => {
@@ -539,73 +577,44 @@ export const fingerprintCropLocalExperimentFromLuminance = (
   const baseLuminance = resizeCropLocalPlane(
     luminance, source.width, source.height, sourceWidth, sourceHeight,
   );
-  const candidates: CropLocalFeature[] = [];
-  PYRAMID_SCALES.forEach((scalePermille, pyramidLevel) => {
+  const levels = PYRAMID_SCALES.flatMap((scalePermille, pyramidLevel) => {
     const width = Math.max(40, Math.round(sourceWidth * 1000 / scalePermille));
     const height = Math.max(40, Math.round(sourceHeight * 1000 / scalePermille));
-    if (width < DESCRIPTOR_BORDER * 2 + 8 || height < DESCRIPTOR_BORDER * 2 + 8) return;
+    if (width < DESCRIPTOR_BORDER * 2 + 8 || height < DESCRIPTOR_BORDER * 2 + 8) return [];
     const pixels = blurThreeByThree(
       resizeCropLocalPlane(baseLuminance, sourceWidth, sourceHeight, width, height), width, height,
     );
-    const scores = new Uint8Array(width * height);
-    for (let y = DESCRIPTOR_BORDER; y < height - DESCRIPTOR_BORDER; y += 1) {
-      for (let x = DESCRIPTOR_BORDER; x < width - DESCRIPTOR_BORDER; x += 1) {
-        scores[y * width + x] = fastScore(pixels, width, x, y, fastThreshold);
-      }
-    }
-    for (let y = DESCRIPTOR_BORDER; y < height - DESCRIPTOR_BORDER; y += 1) {
-      for (let x = DESCRIPTOR_BORDER; x < width - DESCRIPTOR_BORDER; x += 1) {
-        const index = y * width + x;
-        const response = scores[index];
-        if (response === 0) continue;
-        let maximum = true;
-        for (let offsetY = -1; offsetY <= 1 && maximum; offsetY += 1) {
-          for (let offsetX = -1; offsetX <= 1; offsetX += 1) {
-            if (offsetX === 0 && offsetY === 0) continue;
-            const neighbor = (y + offsetY) * width + x + offsetX;
-            if (scores[neighbor] > response || (scores[neighbor] === response && neighbor < index)) {
-              maximum = false;
-              break;
-            }
-          }
-        }
-        if (!maximum) continue;
-        const bin = orientationBin(pixels, width, x, y);
-        const value = descriptor(pixels, width, x, y, bin);
-        if (bitBalance(value) < 32) continue;
-        candidates.push({
-          x: Math.round(x * sourceWidth / width),
-          y: Math.round(y * sourceHeight / height),
-          pyramidLevel,
-          scalePermille,
-          orientationBin: bin,
-          response,
-          descriptor: value,
-        });
-      }
-    }
+    const peaks = detectCorners(pixels, width, height, fastThreshold);
+    return [{ width, height, pixels, peaks, pyramidLevel, scalePermille }];
   });
-  candidates.sort((left, right) => (
-    right.response - left.response
-    || left.pyramidLevel - right.pyramidLevel
-    || left.y - right.y
-    || left.x - right.x
-  ));
   const cells = new Map<string, number>();
   const features: CropLocalFeature[] = [];
-  for (const candidate of candidates) {
-    const cell = `${Math.floor(candidate.x / 64)}:${Math.floor(candidate.y / 64)}`;
-    const count = cells.get(cell) ?? 0;
-    if (count >= maximumFeaturesPerCell) continue;
-    const duplicate = features.some((feature) => (
-      Math.abs(feature.x - candidate.x) <= 2
-      && Math.abs(feature.y - candidate.y) <= 2
-      && Math.abs(feature.pyramidLevel - candidate.pyramidLevel) <= 1
-    ));
-    if (duplicate) continue;
-    cells.set(cell, count + 1);
-    features.push(candidate);
-    if (features.length >= maximumFeatures) break;
+  // Visit peaks in the original response/level/position order. Descriptor
+  // rejection must happen before consuming a slot or suppressing a neighbor.
+  selection: for (let response = 255; response > fastThreshold; response -= 1) {
+    for (const { width, height, pixels, peaks, pyramidLevel, scalePermille } of levels) {
+      const bucket = peaks[response];
+      if (!bucket) continue;
+      for (const index of bucket) {
+        const px = index % width;
+        const py = Math.floor(index / width);
+        const x = Math.round(px * sourceWidth / width);
+        const y = Math.round(py * sourceHeight / height);
+        const cell = `${Math.floor(x / 64)}:${Math.floor(y / 64)}`;
+        const count = cells.get(cell) ?? 0;
+        if (count >= maximumFeaturesPerCell) continue;
+        if (features.some(feature => (
+          Math.abs(feature.x - x) <= 2 && Math.abs(feature.y - y) <= 2
+          && Math.abs(feature.pyramidLevel - pyramidLevel) <= 1
+        ))) continue;
+        const bin = orientationBin(pixels, width, px, py);
+        const value = descriptor(pixels, width, px, py, bin);
+        if (bitBalance(value) < 32) continue;
+        cells.set(cell, count + 1);
+        features.push({ x, y, pyramidLevel, scalePermille, orientationBin: bin, response, descriptor: value });
+        if (features.length >= maximumFeatures) break selection;
+      }
+    }
   }
   features.sort((left, right) => (
     left.y - right.y || left.x - right.x || left.pyramidLevel - right.pyramidLevel
