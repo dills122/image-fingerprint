@@ -61,6 +61,9 @@ importers:
 
   site:
     dependencies:
+      '@fontsource-variable/geist':
+        specifier: ^6.0.2
+        version: 6.0.2
       astro:
         specifier: ^7.5.3
         version: 7.5.3(@types/node@24.5.2)(@typescript-eslint/types@8.77.0)(esbuild@0.28.2)(yaml@2.9.1)
@@ -479,6 +482,9 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@fontsource-variable/geist@6.0.2':
+    resolution: {integrity: sha512-3yIXCMJPy8zaLUpfw8CryHR5iM+QsVJ56BkYwpU603p3d/9m8IigayEo14uWswYzgs13+pZ3Z22BHyWCj/AdXA==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2553,6 +2559,8 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@fontsource-variable/geist@6.0.2': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

@@ -5,9 +5,11 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "test": "astro build && node scripts/playground-smoke.mjs",
     "preview": "astro preview"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^6.0.2",
     "astro": "^7.5.3"
   },
   "engines": {
