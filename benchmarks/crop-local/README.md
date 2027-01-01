@@ -91,6 +91,18 @@ sources, or two with `--smoke`. For documents, supply local files named by archi
 ID without an extension, such as `document-commons-89314907`. Only present IDs enter the
 study. The runner verifies every input and records the subset. No downloads are required.
 
+### Test candidate 3 on aligned detail
+
+Add `--detail` to compare three localized checks on filtered matches. The
+[study results](./fine-detail.md) favor reusing the filtered luminance grid.
+Use `--all-negatives` to replace the default synthetic sample with all within-domain
+pairs. The complete card run takes considerably longer than the smoke test.
+
+```sh
+pnpm crop-local:diagnose -- --style 5 --domain card-layout --detail --smoke --all-negatives --output /tmp/detail-smoke.json
+pnpm crop-local:diagnose -- --style 5 --domain card-layout --detail --all-negatives --output /tmp/detail-cards.json
+```
+
 ### Criteria for another holdout
 
 Freeze a new policy before selecting fresh, source-disjoint images and synthetic styles.
