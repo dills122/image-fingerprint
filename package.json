@@ -71,6 +71,7 @@
     "crop-local:evidence": "node benchmarks/crop-local/evidence.mjs",
     "crop-local:replay": "pnpm build && node benchmarks/crop-local/replay.mjs",
     "crop-local:diagnose": "pnpm build && node benchmarks/crop-local/verification-study.mjs",
+    "crop-local:evaluate": "pnpm build && node benchmarks/crop-local/evaluate-candidate3.mjs",
     "crop-local:typescript:develop": "pnpm build && node benchmarks/crop-local/typescript-development.mjs",
     "crop-local:browser": "pnpm build && node benchmarks/crop-local/browser-exactness.mjs",
     "crop-local:retrieval:develop": "pnpm build && node benchmarks/crop-local/retrieval-development.mjs",

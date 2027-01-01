@@ -103,6 +103,26 @@ pnpm crop-local:diagnose -- --style 5 --domain card-layout --detail --smoke --al
 pnpm crop-local:diagnose -- --style 5 --domain card-layout --detail --all-negatives --output /tmp/detail-cards.json
 ```
 
+### Evaluate candidate 3 across domains
+
+The [expanded evaluation](./candidate3-evaluation.md) keeps the filtered 96-pixel
+grid and runs every negative pairing within each selected style. Use a new output
+file for each command. The runner works offline.
+
+```sh
+pnpm crop-local:evaluate -- --style 6 --smoke --workers 2 --output /tmp/candidate3-smoke.json
+pnpm crop-local:evaluate -- --style 5 --synthetic --workers 4 --output /tmp/candidate3-templates.json
+pnpm crop-local:evaluate -- --style 5 --sources /outside-repository/sources --workers 4 --output /tmp/candidate3-5.json
+pnpm crop-local:evaluate -- --style 6 --sources /outside-repository/sources --workers 4 --output /tmp/candidate3-6.json
+```
+
+Smoke uses four generated images. Synthetic mode uses all 400 generated images per
+style. With `--sources`, the runner also loads every available Commons file named
+by archived ID without an extension. It requires at least one such file for that
+style and checks all byte lengths and SHA-256 values. Missing files reduce coverage.
+Compare `sourceIds` before comparing reports. Use 1–8 workers (default 1). Each
+comparison worker holds a copy of the prepared fingerprints.
+
 ### Criteria for another holdout
 
 Freeze a new policy before selecting fresh, source-disjoint images and synthetic styles.

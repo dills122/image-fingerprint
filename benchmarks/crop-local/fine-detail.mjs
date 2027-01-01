@@ -5,8 +5,16 @@ export const detailPolicy = Object.freeze({
   minimumDifference: 48, maximumContradiction: 0.04,
 });
 
-export const detailGrids = async (pixels, filtered, downsample, planes) => {
+export const existingGrid = filtered => {
   const { sourceWidth, sourceHeight, verification } = filtered.local;
+  return {
+    sourceWidth, sourceHeight, width: verification.width, height: verification.height,
+    data: Buffer.from(verification.luminance, 'hex'), stride: 1,
+  };
+};
+
+export const detailGrids = async (pixels, filtered, downsample, planes) => {
+  const { sourceWidth, sourceHeight } = filtered.local;
   const scale = Math.min(1, detailPolicy.maximumDimension / Math.max(pixels.width, pixels.height));
   const width = Math.max(1, Math.round(pixels.width * scale));
   const height = Math.max(1, Math.round(pixels.height * scale));
@@ -17,10 +25,7 @@ export const detailGrids = async (pixels, filtered, downsample, planes) => {
   for (let i = 0; i < gray.length; i += 1) gray[i] = Math.round(gray[i] / 17) * 17;
   const dimensions = { sourceWidth, sourceHeight };
   return {
-    existing: {
-      ...dimensions, width: verification.width, height: verification.height,
-      data: Buffer.from(verification.luminance, 'hex'), stride: 1,
-    },
+    existing: existingGrid(filtered),
     fineGray: { ...dimensions, width, height, data: gray, stride: 1 },
     fineRgb: { ...dimensions, width, height, data: rgb.data, stride: 4 },
   };

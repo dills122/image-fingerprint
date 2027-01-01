@@ -73,7 +73,5 @@ samples would bring the estimates to 36,181 bytes for finer gray and 79,381 for 
 before metadata. The existing grid adds no payload. Filtering still changes pixel
 values and requires a separate profile before storing or exchanging fingerprints.
 
-Next, test the existing-grid check on photographs, portraits, distinct document
-families and complete remaining negative panels. Establish portable filtering,
-cross-runtime agreement and Node 22 cost before freezing a policy for a
-[fresh holdout](./README.md#criteria-for-another-holdout).
+The [follow-up evaluation](./candidate3-evaluation.md) tests this check on
+photographs, portraits, additional document families and both full template sets.
