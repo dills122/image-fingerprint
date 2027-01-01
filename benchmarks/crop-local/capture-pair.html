@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glare retakes · Crop-Local</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; font: 15px/1.5 system-ui,sans-serif; background: #10191e; color: #edf5f3; color-scheme: dark }
+main { max-width: 940px; margin: auto; padding: 32px 20px }
+small { color: #96e1c9; font-weight: 650; text-transform: uppercase; letter-spacing: .13em }
+h1 { font: 38px/1.1 Georgia,serif; margin: 4px 0 12px }
+p { color: #bed0d6; margin: 6px 0 18px }
+.row { display: flex; align-items: center; flex-wrap: wrap; gap: 14px }
+.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; margin: 18px 0 }
+fieldset { padding: 14px; min-width: 0; margin: 0; border: 1px solid #425963; border-radius: 12px }
+legend { font-weight: 650; padding: 0 5px }
+.stage { display: grid; place-items: center; position: relative; background: #091115; height: clamp(200px,34vh,380px); border-radius: 6px; overflow: hidden }
+.stage span { color: #9db5bf; padding: 10px; text-align: center }
+canvas { position: absolute; width: 100%; height: 100%; object-fit: contain }
+button, input, select { color: inherit; background: #1a2b32; font: inherit; border: 1px solid #526e77; border-radius: 8px; padding: 10px 13px; max-width: 100% }
+input[type=text], select { display: block; width: 100%; margin-top: 5px }
+input[type=checkbox] { width: 19px; height: 19px; accent-color: #a0e6cd; vertical-align: middle }
+button, select { cursor: pointer }
+button:hover:enabled { border-color: #a0e6cd }
+button:disabled { opacity: .45; cursor: default }
+fieldset button { width: 100% }
+output { font-size: 14px; color: #bcd0d7; display: block; margin: 10px 0 }
+.warn { color: #ffc68b }
+:focus-visible { outline: 3px solid #ffc68b; outline-offset: 3px }
+#save { background: #a0e6cd; color: #102320; font-weight: 650 }
+footer { border-top: 1px solid #35474f; margin-top: 18px; padding-top: 16px }
+footer p { font-size: 13px; margin: 14px 0 0 }
+@media(max-width:590px) {
+  main { padding: 20px 12px }
+  h1 { font-size: 32px }
+  .grid { gap: 8px }
+  fieldset { padding: 8px }
+  #info { grid-template-columns: 1fr }
+  .stage { height: 50vw }
+  output { font-size: 13px; min-height: 3em }
+  fieldset button { padding: 10px 4px; font-size: 14px }
+}
+</style>
+</head>
+<body>
+<main>
+  <small>Crop-Local · Camera study</small>
+  <h1>Glare retakes</h1>
+  <p>Keep the same card, sleeve and camera position for both shots. Show all four edges against a light surface. Move the light to remove the reflection for the second shot.</p>
+  <div id="info" class="grid">
+    <label>Set / collector number / language
+      <input type="text" id="printing" placeholder="e.g. blb/64/de" autocapitalize="off" spellcheck="false" maxlength="29" required>
+    </label>
+    <label>Sleeve
+      <select id="sleeve" required>
+        <option value="">Choose a sleeve type</option><option value="clear">Clear</option>
+        <option value="colored">Colored rim</option><option value="none">No sleeve</option>
+      </select>
+    </label>
+  </div>
+  <div class="grid">
+    <fieldset id="withGlare">
+      <legend>1 · With glare</legend>
+      <div class="stage"><span>Reflection visible</span><canvas hidden aria-label="First frame and any detected outline"></canvas></div>
+      <output>Waiting for a photo</output>
+      <input type="file" accept="image/*" hidden aria-label="Photo with glare">
+      <button type="button">Add first photo</button>
+    </fieldset>
+    <fieldset id="withoutGlare">
+      <legend>2 · Without glare</legend>
+      <div class="stage"><span>Reflection removed</span><canvas hidden aria-label="Retake and any detected outline"></canvas></div>
+      <output>Waiting for a photo</output>
+      <input type="file" accept="image/*" hidden aria-label="Photo without glare">
+      <button type="button">Add retake</button>
+    </fieldset>
+  </div>
+  <p>Contrast measures the title and artwork. A higher value means stronger separation between light and dark pixels. Keep both photos even if the scanner misses a reflection or an edge.</p>
+  <label><input type="checkbox" id="confirm"> I checked both labels and used the same physical card and sleeve setup.</label>
+  <footer>
+    <div class="row">
+      <button type="button" id="save" disabled>Save pair</button>
+      <button type="button" id="reset">Start over</button>
+      <output id="message">Add both photos to continue.</output>
+    </div>
+    <p>Processed locally. The downloaded file includes both full frames and their backgrounds, up to 4,096 pixels per side. Keep it outside the repository.</p>
+  </footer>
+</main>
+<script type="module">
+import { inspectCapture, pairVersion, validatePair } from './capture-pair.mjs';
+
+const get = id => document.getElementById(id);
+const shots = {};
+const message = get('message');
+const record = () => ({
+  version: pairVersion, printing: get('printing').value.trim().toLowerCase(),
+  sleeve: get('sleeve').value, sameCopy: get('confirm').checked, ...shots,
+});
+const refresh = () => {
+  get('save').disabled = true;
+  message.className = '';
+  if (!shots.withGlare || !shots.withoutGlare) {
+    message.textContent = 'Add both photos to continue.';
+    return;
+  }
+  try {
+    validatePair({ ...record(), sameCopy: true });
+    get('save').disabled = !get('confirm').checked;
+    message.textContent = get('save').disabled ? 'Confirm the pair before saving.' : 'Ready to save locally.';
+  } catch (error) {
+    message.textContent = error.message;
+    message.className = 'warn';
+  }
+};
+const unconfirm = () => {
+  get('confirm').checked = false;
+  refresh();
+};
+for (const id of ['printing', 'sleeve']) get(id).oninput = unconfirm;
+get('confirm').onchange = refresh;
+
+const slots = ['withGlare', 'withoutGlare'].map((id, index) => {
+  const root = get(id), input = root.querySelector('input'), canvas = root.querySelector('canvas');
+  const button = root.querySelector('button'), status = root.querySelector('output');
+  const initial = button.textContent;
+  let generation = 0;
+  const reset = () => {
+    generation++;
+    delete shots[id];
+    input.value = '';
+    canvas.hidden = true;
+    canvas.width = canvas.height = 1;
+    button.textContent = initial;
+    status.className = '';
+    status.textContent = 'Waiting for a photo';
+    unconfirm();
+  };
+  button.onclick = () => input.click();
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    reset();
+    const ticket = generation;
+    status.textContent = 'Reading photo…';
+    let image;
+    try {
+      image = await createImageBitmap(file);
+      if (ticket !== generation) return;
+      const scale = Math.min(1, 4096 / Math.max(image.width, image.height));
+      canvas.width = Math.round(image.width * scale);
+      canvas.height = Math.round(image.height * scale);
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const { detection, glare, contrast } = inspectCapture(ctx.getImageData(0, 0, canvas.width, canvas.height));
+      // Serialize the complete oriented frame before adding the preview outline.
+      shots[id] = canvas.toDataURL('image/png');
+      if (detection.corners) {
+        ctx.beginPath();
+        for (const point of detection.corners) ctx.lineTo(point.x, point.y);
+        ctx.closePath();
+        ctx.lineWidth = Math.max(2, canvas.height / 250);
+        ctx.strokeStyle = '#43ffd0';
+        ctx.stroke();
+        const warning = glare.regions.length > 0;
+        status.className = warning ? 'warn' : '';
+        status.textContent = (warning ? 'Possible glare' : 'No hotspot found') + ' · Contrast ' + Math.round(contrast * 100) + '%';
+      } else {
+        status.className = 'warn';
+        status.textContent = 'No single outline · photo kept';
+      }
+      canvas.hidden = false;
+      button.textContent = index ? 'Replace retake' : 'Replace first photo';
+      unconfirm();
+    } catch {
+      if (ticket !== generation) return;
+      reset();
+      status.className = 'warn';
+      status.textContent = 'Cannot read photo. Try JPEG or PNG.';
+    } finally {
+      image?.close();
+    }
+  };
+  return reset;
+});
+get('reset').onclick = () => {
+  get('printing').value = get('sleeve').value = '';
+  for (const reset of slots) reset();
+  get('printing').focus();
+};
+get('save').onclick = () => {
+  const pair = record();
+  validatePair(pair);
+  const link = document.createElement('a');
+  link.download = pair.printing.replaceAll('/', '-') + '-' + pair.sleeve + '-' + Date.now() + '.pair.json';
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(pair)], { type: 'application/json' }));
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  message.textContent = 'Download requested. Check the file before starting over.';
+};
+</script>
+</body>
+</html>

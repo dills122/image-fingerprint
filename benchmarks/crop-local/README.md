@@ -713,9 +713,51 @@ check accepted zero of 1,298 wrong printings per treatment, including the manual
 diagnostics. Node 22 and 24 agreed.
 
 These photos informed development. All real sleeves had green rims and little
-tilt. Other colors have synthetic coverage only. Next, take paired photos of the
-same printing with and without glare, including clear sleeves, and check whether
-retakes resolve the local detail failures.
+tilt. Other colors have synthetic coverage only.
+
+### Compare glare retakes
+
+Run `pnpm crop-local:card:scanner` and open [capture-pair.html](./capture-pair.html)
+on the printed loopback URL. Enter the set, collector number and language
+(`blb/64/de` for German Pearl of Wisdom). Choose clear, colored rim or no sleeve.
+Keep the same physical card, sleeve, framing and exposure for both shots. Move
+the light to create a visible reflection, then move it away. Label by inspection,
+even when the scanner disagrees. Repeat with the same cards in the other sleeves.
+Keep each downloaded `.pair.json` outside Git. It contains both full frames,
+including the background, as oriented PNGs capped at 4,096 pixels per side.
+
+```sh
+pnpm crop-local:card:pairs -- --pairs /path/to/exports --references /path/to/references --output /tmp/retakes.json
+pnpm crop-local:card:pairs -- --photos /path/to/mtgscan/sandbox/test-images --references /path/to/references --output /tmp/paired-photos.json
+pnpm crop-local:card:pairs -- --dataset /path/to/solring-eval --references /path/to/solring-references/normal --output /tmp/paired-contrast.json
+```
+
+Use the pinned inputs above. Local pairs use the 60-scan gallery when supplied.
+Unlisted printings and runs without `--references` still report outlines, glare
+and contrast. Duplicate frames invalidate the run. A recovery requires a unique
+correct verification in the second view after an unsuccessful first view.
+Missing outlines or scores count as unavailable. The scanner never uses manual
+corners for verification. Node 22 and 24 agreed on both benchmark runs.
+
+| Sample | Pairs | Both outlines | Recoveries after lighting correction |
+| --- | ---: | ---: | ---: |
+| [Pearl of Wisdom, colored rim](./paired-photos-node22.json.gz) | 1 | 1 | 0 |
+| [Simulated clear film](./paired-photos-node22.json.gz) | 7 | 6 | 3 |
+| [Sol Ring, low to high contrast](./paired-contrast-node22.json.gz) | 21 | 19 | 1 |
+
+The Pearl photos share a printing. The background and angle changed, and the
+physical copy is unconfirmed. Only the first triggered a warning. Both failed
+localized detail verification. The simulation adds a neutral film and seam to
+each tabletop photo using frozen outlines. Only the first view gets a bright
+spot over the art. Six spots triggered warnings, and one pair missed both
+outlines. **No physical clear-sleeve pair is in these results.**
+
+The Sol Ring videos lack glare and sleeve labels. Per video we selected the
+lowest and highest contrast frames using the supplied corners. Contrast is
+`1 − P10/P90` of title and art luminance. Angle, blur and lighting also affect
+it. No selected frame triggered a hotspot warning. Among 19 complete pairs the
+known-name ranking improved from 17 to 18 first places. Only C19 recovered
+automatic verification. No panel accepted a wrong printing in either treatment.
 
 The TypeScript code, profiles, persisted shapes, and retrieval index remain internal experiments.
 None are exported from the package root.

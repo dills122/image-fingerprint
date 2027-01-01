@@ -52,7 +52,9 @@ Its initial PDQ implementation, calibration and release work shipped in [0.1.0](
   the scanner found all seven light-tabletop cards and verified four after lighting
   correction. The [sleeve fallback](../../benchmarks/crop-local/README.md#check-sleeve-boundaries-and-glare)
   recovered all eight green-rimmed cards and flagged the six labeled reflections.
-  None of the eight verified. Test paired retakes and other sleeve types next.
+  None of the eight verified. In [paired comparisons](../../benchmarks/crop-local/README.md#compare-glare-retakes),
+  both Pearl of Wisdom shots failed and only one of 19 complete Sol Ring pairs
+  recovered verification at higher contrast. Physical clear-sleeve retakes remain open.
   Earlier [Crop-Block and keypoint experiments](./crop-block-v1-results.md) also missed their gates.
 - **Retrieval** remains [benchmark-only](./crop-local-item-color-retrieval-results.md).
   The top 50 included 735 of the 745 true sources the verifier accepted, but only 732 of
