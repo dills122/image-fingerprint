@@ -3,6 +3,8 @@
 `image-fingerprint` generates deterministic fingerprints and compares visual copies.
 Applications choose regions, normalize captures and decide what counts as a match.
 Semantic search, remote fetching and proof of product identity are outside this library.
+The [proposed card scanner boundary](../architecture/0009-card-scanner-boundary.md)
+maps the camera experiments to a separate application and identifies the library APIs it can use.
 
 Use the [README](../../README.md) for the API, [package exports](../../package.json) for
 import paths and [changelog](../../CHANGELOG.md) for changes since the last tag.
