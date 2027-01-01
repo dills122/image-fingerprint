@@ -44,8 +44,11 @@ Its initial PDQ implementation, calibration and release work shipped in [0.1.0](
   raised unique correct Magic reprint matches from 107 to 324 of 383 resized queries,
   but only 29 cropped captures identified the correct set alone. On [real Sol Ring
   frames](../../benchmarks/crop-local/README.md#evaluate-real-camera-frames), the
-  verifier accepted no pairs. A separate comparison of corrected cards ranked the
-  right printing first in 270 of 301 detected frames. Independent evaluation remains open.
+  verifier initially accepted no pairs. [Lighting correction and a reprint mark
+  check](../../benchmarks/crop-local/README.md#test-lighting-and-reprint-marks)
+  verified 17 of 301 detected frames after development on those videos. A separate
+  shortlist using original lighting and the mark ranked the correct printing first
+  in 299 frames. Independent camera evaluation remains open.
   Earlier [Crop-Block and keypoint experiments](./crop-block-v1-results.md) also missed their gates.
 - **Retrieval** remains [benchmark-only](./crop-local-item-color-retrieval-results.md).
   The top 50 included 735 of the 745 true sources the verifier accepted, but only 732 of
