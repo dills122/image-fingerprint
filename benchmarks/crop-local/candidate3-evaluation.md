@@ -65,9 +65,8 @@ matches would also discard 138 true crops, including 15 document crops, plus
 17 resized crops. Test independent detail support for weak alignments first.
 
 All 82 Commons misses ended with too few candidate matches (59) or inconsistent
-geometry (23). Test a second feature scale on the repeated publication and the
-additional families with the same feature budget. Measure cost and replay the
-negative panels before changing the cap. Portable filtering, cross-runtime
+geometry (23). The [follow-up study](./scale-study.md) tests a second feature
+scale and stronger interior verification. Portable filtering, cross-runtime
 agreement, Node 22 costs and a [fresh holdout](./README.md#criteria-for-another-holdout)
 are still outstanding.
 

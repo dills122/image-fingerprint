@@ -37,8 +37,9 @@ Its initial PDQ implementation, calibration and release work shipped in [0.1.0](
   screenshot misses to downsampling and exposed new false matches on shared card layouts.
   In [expanded testing](../../benchmarks/crop-local/candidate3-evaluation.md), candidate 3
   rejected all 318,800 synthetic negatives and recovered 102 more true crops on 249
-  verified Commons images. Different manuscript pages still fooled the fallback.
-  Independent evaluation remains open.
+  verified Commons images. A [document experiment](../../benchmarks/crop-local/scale-study.md)
+  caught a manuscript false match and recovered 42 more document crops, but nearly
+  every negative triggered the expensive second scale. Independent evaluation remains open.
   Earlier [Crop-Block and keypoint experiments](./crop-block-v1-results.md) also missed their gates.
 - **Retrieval** remains [benchmark-only](./crop-local-item-color-retrieval-results.md).
   The top 50 included 735 of the 745 true sources the verifier accepted, but only 732 of

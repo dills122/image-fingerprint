@@ -7,6 +7,10 @@ import { verificationVariants } from './verification-study.mjs';
 // exactly once, including when a fallback promoted the primary decision.
 export const scoreCandidate = (source, crop, policy, compare) => {
   const result = compareWithPolicy(compare, source.filtered, crop.filtered, policy);
+  return candidateDecision(source, crop, result);
+};
+
+export const candidateDecision = (source, crop, result) => {
   const last = result.fallback ?? result.primary;
   if (result.status !== 'match') return { status: result.status, lastReason: reason(last) };
   const { worst, veto } = checkDetail(source.grid, crop.grid, last.local.transform);
