@@ -180,6 +180,19 @@ describe('Crop-Local independent calibration corpus', () => {
     );
   });
 
+  it('can exclude whole Commons title families within and across datasets', () => {
+    const selected = images().map(image => ({ ...image, title: `Unique ${image.id} title.jpg` }));
+    selected[0].title = 'File:Field notes. img 001.jpg';
+    selected[1].title = 'File:Field notes. img 002.jpg';
+    const manifest = build(selected);
+    manifest.selection.distinctCommonsFamilies = true;
+    expect(() => validateCropLocalCalibrationManifest(manifest)).toThrow('duplicate Commons family');
+    selected[1].title = 'File:Another series.jpg';
+    expect(validateCropLocalCalibrationManifest(manifest)).toBe(manifest);
+    const prior = { images: [{ id: 'other', title: 'File:Field_notes. img 014.png', pageId: 42 }] };
+    expect(() => validateCropLocalCalibrationManifest(manifest, [prior])).toThrow('commons-family:field notes');
+  });
+
   it('rejects overlap, duplicate bytes, unsafe paths, and incomplete domain counts', () => {
     const overlapping = images();
     overlapping[0] = { ...overlapping[0], pageId: 900_001 };
@@ -275,5 +288,18 @@ describe('Crop-Local independent calibration corpus', () => {
       sourcePixels: 'local-only-outside-repository',
       resumable: true,
     });
+  });
+
+  it('preflights compressed holdout exclusions without fetching source pixels', () => {
+    const plan = execFileSync(process.execPath, [
+      resolve('benchmarks/crop-local/prepare-calibration-corpus.mjs'),
+      '--plan-only', '--distinct-families',
+      '--exclude-evidence', resolve('benchmarks/crop-local/evidence/production-holdout-node22-2026-08-11.json.gz'),
+      '--exclude-evidence', resolve('benchmarks/crop-local/evidence/production-holdout-v2-node22-2026-08-11.json.gz'),
+    ], { encoding: 'utf8' });
+    const result = JSON.parse(plan);
+    expect(result.distinctCommonsFamilies).toBe(true);
+    expect(result.excludedFamilies).toBeGreaterThan(0);
+    expect(result.excludedCorpora).toEqual(['crop-local-v1-production-holdout', 'crop-local-v1-production-holdout-v2']);
   });
 });

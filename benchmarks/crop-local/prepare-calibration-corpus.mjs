@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
+import { commonsFamily } from './source-review.mjs';
 import {
   buildCropLocalCalibrationManifest,
   collectExcludedCropLocalSourceKeys,
@@ -52,17 +54,20 @@ const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
 const parseArguments = (arguments_) => {
   const normalizedArguments = arguments_.filter(argument => argument !== '--');
-  if (normalizedArguments.length === 1 && normalizedArguments[0] === '--plan-only') {
-    return { planOnly: true };
-  }
+  let planOnly = false;
   let output;
   let commonsStartOffset = 2_000;
   let syntheticSeedOffset = 100_000;
   let profile = CROP_LOCAL_CALIBRATION_PROFILE;
+  let distinctFamilies = false;
   const exclusions = [];
   for (let index = 0; index < normalizedArguments.length; index += 1) {
-    if (normalizedArguments[index] === '--output') {
+    if (normalizedArguments[index] === '--plan-only') {
+      planOnly = true;
+    } else if (normalizedArguments[index] === '--output') {
       output = resolve(normalizedArguments[index += 1]);
+    } else if (normalizedArguments[index] === '--distinct-families') {
+      distinctFamilies = true;
     } else if (normalizedArguments[index] === '--exclude-manifest') {
       exclusions.push({ kind: 'manifest', path: resolve(normalizedArguments[index += 1]) });
     } else if (normalizedArguments[index] === '--exclude-evidence') {
@@ -77,18 +82,19 @@ const parseArguments = (arguments_) => {
       else if (name === 'item-color-holdout') profile = CROP_LOCAL_ITEM_COLOR_HOLDOUT_PROFILE;
       else throw new Error(`Unsupported crop-local corpus profile: ${name}`);
     } else {
-      throw new Error('Usage: prepare-calibration-corpus.mjs --output DIR (--exclude-manifest FILE|--exclude-evidence FILE) ... [--profile calibration|item-color-holdout] [--commons-start-offset N] [--synthetic-seed-offset N]');
+      throw new Error('Usage: prepare-calibration-corpus.mjs --output DIR (--exclude-manifest FILE|--exclude-evidence FILE) ... [--distinct-families] [--profile calibration|item-color-holdout] [--commons-start-offset N] [--synthetic-seed-offset N]');
     }
   }
   if (
-    output === undefined
-    || exclusions.length < profile.minimumExcludedCorpora
+    (planOnly ? output !== undefined : output === undefined)
+    || (!planOnly && exclusions.length < profile.minimumExcludedCorpora)
     || new Set(exclusions.map(({ path }) => path)).size !== exclusions.length
     || !Number.isSafeInteger(commonsStartOffset) || commonsStartOffset < 0
     || !Number.isSafeInteger(syntheticSeedOffset) || syntheticSeedOffset < 0
   ) {
     throw new Error('Invalid crop-local calibration corpus arguments');
   }
+  if (planOnly) return { planOnly, profile, exclusions, distinctFamilies };
   const repositoryRelative = relative(REPOSITORY_ROOT, output);
   if (repositoryRelative === '' || (!repositoryRelative.startsWith('..') && !isAbsolute(repositoryRelative))) {
     throw new Error('Calibration source pixels must be written outside the repository');
@@ -98,6 +104,7 @@ const parseArguments = (arguments_) => {
     output,
     commonsStartOffset,
     syntheticSeedOffset,
+    distinctFamilies,
     exclusions,
     profile,
   };
@@ -157,13 +164,15 @@ const commonsSearchUrl = (search, offset) => {
   return `${API}?${query}`;
 };
 
-const readExclusions = async (inputs) => Promise.all(inputs.map(async ({ kind, path }) => {
+const readExclusion = async ({ kind, path }) => {
   const bytes = await readFile(path);
-  const payload = JSON.parse(bytes.toString('utf8'));
+  const payload = JSON.parse((path.endsWith('.gz') ? gunzipSync(bytes) : bytes).toString('utf8'));
   if (kind === 'evidence') {
+    const corpus = payload.developmentCorpus ?? payload.corpus?.name ?? payload.study;
     if (
-      typeof payload.developmentCorpus !== 'string'
+      typeof corpus !== 'string'
       || !Array.isArray(payload.sourceProvenance)
+      || payload.sourceProvenance.length === 0
       || typeof payload.manifestSha256 !== 'string'
       || !/^[0-9a-f]{64}$/u.test(payload.manifestSha256)
     ) {
@@ -171,20 +180,30 @@ const readExclusions = async (inputs) => Promise.all(inputs.map(async ({ kind, p
     }
     return {
       path,
-      corpus: payload.developmentCorpus,
+      corpus,
       manifestSha256: payload.manifestSha256,
       evidenceSha256: sha256(bytes),
-      manifest: { corpus: payload.developmentCorpus, images: payload.sourceProvenance },
+      manifest: { corpus, images: payload.sourceProvenance },
     };
   }
   if (typeof payload.corpus !== 'string' || !Array.isArray(payload.images)) {
     throw new Error(`Excluded manifest is missing corpus/images: ${path}`);
   }
   return { path, corpus: payload.corpus, manifestSha256: sha256(bytes), manifest: payload };
-}));
+};
+
+const readExclusions = async inputs => {
+  const exclusions = await Promise.all(inputs.map(readExclusion));
+  if (new Set(exclusions.map(entry => entry.manifestSha256)).size !== exclusions.length
+    || new Set(exclusions.map(entry => entry.corpus)).size !== exclusions.length) {
+    throw new Error('Duplicate excluded corpus or manifest digest');
+  }
+  return exclusions;
+};
 
 const progressSignature = options => sha256(JSON.stringify({
   corpus: options.profile.corpus,
+  distinctFamilies: options.distinctFamilies || undefined,
   commonsStartOffset: options.commonsStartOffset,
   syntheticSeedOffset: options.syntheticSeedOffset,
   exclusions: options.exclusions.map(({ corpus, manifestSha256 }) => ({ corpus, manifestSha256 })),
@@ -214,6 +233,7 @@ const writeProgress = async (output, progress) => {
 };
 
 const downloadCommonsDomains = async (options, progress, excludedKeys) => {
+  const usedKeys = collectExcludedCropLocalSourceKeys([progress], options.distinctFamilies);
   const seenPageIds = new Set(progress.images.flatMap(image => (
     Number.isSafeInteger(image.pageId) ? [image.pageId] : []
   )));
@@ -231,9 +251,11 @@ const downloadCommonsDomains = async (options, progress, excludedKeys) => {
         for (const item of payload.query?.pages ?? []) {
           if (selected >= options.profile.sourcesPerDomain) break;
           const information = item.imageinfo?.[0];
+          const family = options.distinctFamilies ? `commons-family:${commonsFamily(item.title)}` : null;
           if (
             seenPageIds.has(item.pageid)
             || excludedKeys.has(`commons-page:${item.pageid}`)
+            || (family && (usedKeys.has(family) || excludedKeys.has(family)))
             || information === undefined
             || !acceptedLicense(information.extmetadata)
             || !['image/jpeg', 'image/png'].includes(information.mime)
@@ -271,6 +293,7 @@ const downloadCommonsDomains = async (options, progress, excludedKeys) => {
           };
           progress.images.push(image);
           seenPageIds.add(item.pageid);
+          if (family) usedKeys.add(family);
           seenHashes.add(hash);
           selected += 1;
           await writeProgress(options.output, progress);
@@ -335,7 +358,9 @@ const run = async (options) => {
   const signature = progressSignature(completeOptions);
   const progress = await readProgress(options.output, signature);
   const resumed = progress.images.length > 0;
-  const excludedKeys = collectExcludedCropLocalSourceKeys(exclusions.map(({ manifest }) => manifest));
+  const excludedKeys = collectExcludedCropLocalSourceKeys(
+    exclusions.map(({ manifest }) => manifest), options.distinctFamilies,
+  );
   await downloadCommonsDomains(completeOptions, progress, excludedKeys);
   await generateSyntheticDomains(completeOptions, progress, excludedKeys);
   progress.images.sort((left, right) => (
@@ -346,6 +371,7 @@ const run = async (options) => {
   const manifest = buildCropLocalCalibrationManifest({
     images: progress.images,
     exclusions,
+    distinctFamilies: options.distinctFamilies,
     commonsStartOffset: options.commonsStartOffset,
     syntheticSeedOffset: options.syntheticSeedOffset,
     createdAt: new Date().toISOString(),
@@ -366,18 +392,27 @@ const run = async (options) => {
   };
 };
 
+const plan = async options => {
+  const exclusions = await readExclusions(options.exclusions);
+  const keys = collectExcludedCropLocalSourceKeys(
+    exclusions.map(entry => entry.manifest), options.distinctFamilies,
+  );
+  return {
+    ...options.profile,
+    commonsDomains: COMMONS_DOMAINS,
+    syntheticDomains: SYNTHETIC_DOMAINS,
+    requiredExcludedManifests: options.profile.minimumExcludedCorpora,
+    excludedCorpora: exclusions.map(({ corpus }) => corpus),
+    excludedFamilies: [...keys].filter(key => key.startsWith('commons-family:')).length,
+    distinctCommonsFamilies: options.distinctFamilies,
+    sourcePixels: 'local-only-outside-repository',
+    resumable: true,
+  };
+};
+
 try {
   const options = parseArguments(process.argv.slice(2));
-  const result = options.planOnly
-    ? {
-      ...CROP_LOCAL_CALIBRATION_PROFILE,
-      commonsDomains: COMMONS_DOMAINS,
-      syntheticDomains: SYNTHETIC_DOMAINS,
-      requiredExcludedManifests: 2,
-      sourcePixels: 'local-only-outside-repository',
-      resumable: true,
-    }
-    : await run(options);
+  const result = options.planOnly ? await plan(options) : await run(options);
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 } catch (error) {
   process.stderr.write(`prepare crop-local calibration corpus: ${error.message}\n`);
