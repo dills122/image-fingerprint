@@ -30,6 +30,9 @@ Its initial PDQ implementation, calibration and release work shipped in [0.1.0](
   On the [500-source holdout](./crop-local-v0-results.md), it found 745 of 1,500 true crops
   (49.7% recall, 99.3% precision). The [card fallback](../architecture/0007-crop-local-card-recall-development.md)
   reached 15% on simulated normalized captures against a 20% minimum. It remains internal.
+  Both [pairwise production candidates](../../benchmarks/crop-local/README.md#pairwise-evidence-and-replay)
+  failed independent evaluation. Shared card layouts fooled the first. The second missed
+  most document and screenshot crops. Both datasets are now development evidence only.
   Earlier [Crop-Block and keypoint experiments](./crop-block-v1-results.md) also missed their gates.
 - **Retrieval** remains [benchmark-only](./crop-local-item-color-retrieval-results.md).
   The top 50 included 735 of the 745 true sources the verifier accepted, but only 732 of

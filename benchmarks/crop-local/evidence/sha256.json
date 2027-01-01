@@ -1,0 +1,11 @@
+{
+  "production-candidate2-development-cached-node22-2026-08-11.json.gz": "edf2663a04364b84468c7ab7c13d94e3b15ef7048a6cb52e7b6017db7b9f0666",
+  "production-candidate2-development-node22-2026-08-11.json.gz": "933491c96fdb3d0db40dffba4e0c4c83468825fa472239ab4d50de8a7e4c873f",
+  "production-card-discrimination-development-node22-2026-08-11.json.gz": "9ee07f66f62a5f0612572a666cfd9fd283d989fff7fd5d7575c6dd2bb5e64627",
+  "production-card-geometry-development-node22-2026-08-11.json.gz": "5d535ae811c28b179055b91abdf796326bbfb192d82dd9d6f2db6bc39052542e",
+  "production-color-agreement-sweep-node22-2026-08-11.json.gz": "513dd95b3e7bbf0a2501ac6b6b3d2690e2e0026f41a5bc90321bf7f01c38e544",
+  "production-development-calibration-node22-2026-08-11.json.gz": "dcb14a6c3d10af03c2533e9ebb7a1acd62f05da7686851309d2719bc7d36d91d",
+  "production-development-item-color-node22-2026-08-11.json.gz": "f6b39223ce87435da727b88d2117106accf0f30b5dc3db7a124abb8d65f6c7a4",
+  "production-holdout-node22-2026-08-11.json.gz": "6415aab4f4d9684fd0156fcaf52f22739078d57a128af3b174a0f2242e615ce2",
+  "production-holdout-v2-node22-2026-08-11.json.gz": "f430dd763db71265f7e94a18b0aa562a6fad0985946a8f0e5e88ead7862fdadb"
+}

@@ -164,6 +164,10 @@ Pass the source first and possible crop second. Both need packed `rgba8` pixels 
 least 40 × 40. Keep insufficient evidence separate from a negative result.
 The [500-source holdout](./docs/modernization/crop-local-v0-results.md) measured
 49.7% recall and 99.3% precision. These rates apply to that corpus.
+Cards that share a layout can match even when their content differs. In a
+[later card-template test](./benchmarks/crop-local/README.md#pairwise-evidence-and-replay),
+the preview policy accepted 1,007 of 59,700 different-card pairs. Test your own templates
+before relying on the result.
 
 For compact transport, use `fingerprintCropLocalItemPacked` and
 `comparePackedCropLocalSourceToCrop`, or `packCropLocalItemFingerprint` and

@@ -1,3 +1,5 @@
+import { commonsFamily } from './source-review.mjs';
+
 const DOMAINS = ['photograph', 'portrait', 'document', 'screenshot', 'card-layout'];
 const COMMONS_DOMAINS = new Set(['photograph', 'portrait', 'document']);
 const SYNTHETIC_DOMAINS = new Set(['screenshot', 'card-layout']);
@@ -88,9 +90,13 @@ export const compactCropLocalCalibrationReport = (report) => {
 
 const isRecord = value => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const sourceIdentity = (image) => {
+const sourceIdentity = (image, distinctFamilies) => {
   const output = [`id:${image.id}`, `sha256:${image.sha256}`];
   if (Number.isSafeInteger(image.pageId)) output.push(`commons-page:${image.pageId}`);
+  if (distinctFamilies && image.pageId) {
+    if (!image.title) throw new Error(`Missing Commons title for ${image.id}`);
+    output.push(`commons-family:${commonsFamily(image.title)}`);
+  }
   if (
     image.sourceType === 'deterministic-generated'
     && typeof image.generator === 'string'
@@ -102,7 +108,7 @@ const sourceIdentity = (image) => {
   return output;
 };
 
-export const collectExcludedCropLocalSourceKeys = (manifests) => {
+export const collectExcludedCropLocalSourceKeys = (manifests, distinctFamilies = false) => {
   if (!Array.isArray(manifests)) throw new TypeError('excluded manifests must be an array');
   const keys = new Set();
   for (const manifest of manifests) {
@@ -111,7 +117,7 @@ export const collectExcludedCropLocalSourceKeys = (manifests) => {
     }
     for (const image of manifest.images) {
       if (!isRecord(image)) throw new TypeError('excluded manifest images must be objects');
-      for (const key of sourceIdentity(image)) keys.add(key);
+      for (const key of sourceIdentity(image, distinctFamilies)) keys.add(key);
     }
   }
   return keys;
@@ -188,6 +194,7 @@ export const buildCropLocalCalibrationManifest = ({
   commonsStartOffset,
   syntheticSeedOffset,
   createdAt,
+  distinctFamilies = false,
   profile = CROP_LOCAL_CALIBRATION_PROFILE,
 }) => {
   if (CROP_LOCAL_CORPUS_PROFILES.get(profile.corpus) !== profile) {
@@ -217,6 +224,7 @@ export const buildCropLocalCalibrationManifest = ({
       commonsStartOffset,
       syntheticSeedOffset,
       syntheticStyle: profile.syntheticStyle,
+      ...(distinctFamilies ? { distinctCommonsFamilies: true } : {}),
       transformations: [...profile.transformations],
       transformationsPerSource: profile.transformations.length,
       totalTransformations: profile.totalTransformations,
@@ -288,7 +296,9 @@ export const validateCropLocalCalibrationManifest = (
   const pageIds = new Set();
   const generated = new Set();
   const domainCounts = new Map(DOMAINS.map(domain => [domain, 0]));
-  const excludedKeys = collectExcludedCropLocalSourceKeys(excludedManifests);
+  const distinctFamilies = selection.distinctCommonsFamilies === true;
+  const excludedKeys = collectExcludedCropLocalSourceKeys(excludedManifests, distinctFamilies);
+  const families = new Set();
   manifest.images.forEach((image, index) => {
     validateImage(image, index, profile);
     if (ids.has(image.id)) throw new Error(`duplicate calibration image id: ${image.id}`);
@@ -305,8 +315,13 @@ export const validateCropLocalCalibrationManifest = (
       if (generated.has(key)) throw new Error(`duplicate generated source: ${key}`);
       generated.add(key);
     }
-    const overlap = sourceIdentity(image).find(key => excludedKeys.has(key));
+    const overlap = sourceIdentity(image, distinctFamilies).find(key => excludedKeys.has(key));
     if (overlap !== undefined) throw new Error(`calibration image ${image.id} overlaps development data: ${overlap}`);
+    if (distinctFamilies && image.pageId) {
+      const family = commonsFamily(image.title);
+      if (families.has(family)) throw new Error(`duplicate Commons family: ${family}`);
+      families.add(family);
+    }
   });
   for (const domain of DOMAINS) {
     if (domainCounts.get(domain) !== SOURCES_PER_DOMAIN) {
@@ -320,15 +335,19 @@ export const createCropLocalCalibrationPairs = (sources) => {
   if (!Array.isArray(sources) || sources.length !== CROP_LOCAL_CALIBRATION_PROFILE.totalSources) {
     throw new Error('calibration pairing requires exactly 500 sources');
   }
-  const pairs = [];
+  return [...iterateCropLocalPairs(sources)];
+};
+
+// Replays stream the larger corpora without retaining hundreds of thousands of pairs.
+export function* iterateCropLocalPairs(sources) {
   for (const source of sources) {
     for (const mode of CROP_LOCAL_CALIBRATION_PROFILE.transformations) {
-      pairs.push({
+      yield {
         left: `${source.id}:original`,
         right: `${source.id}:${mode}`,
         positive: true,
         domain: source.domain,
-      });
+      };
     }
   }
   for (let left = 0; left < sources.length; left += 1) {
@@ -339,18 +358,17 @@ export const createCropLocalCalibrationPairs = (sources) => {
         && ['screenshot', 'card-layout'].includes(sources[left].domain)
       ) variants.push(['original', 'asymmetric'], ['asymmetric', 'asymmetric']);
       for (const [leftVariant, rightVariant] of variants) {
-        pairs.push({
+        yield {
           left: `${sources[left].id}:${leftVariant}`,
           right: `${sources[right].id}:${rightVariant}`,
           positive: false,
           domain: null,
           domainPair: [sources[left].domain, sources[right].domain].sort().join('::'),
-        });
+        };
       }
     }
   }
-  return pairs;
-};
+}
 
 const crop = (source, x, y, width, height) => {
   const data = new Uint8Array(width * height * 4);
