@@ -123,6 +123,23 @@ style and checks all byte lengths and SHA-256 values. Missing files reduce cover
 Compare `sourceIds` before comparing reports. Use 1–8 workers (default 1). Each
 comparison worker holds a copy of the prepared fingerprints.
 
+### Test document scales and weak alignments
+
+The [scale study](./scale-study.md) compares two feature budgets and a
+higher-resolution retry. It checks interior detail on accepted alignments.
+Use a fresh output path. Run once per style with Node 22 for comparable timings.
+
+```sh
+pnpm crop-local:scales -- --style 5 --documents /outside-repository/sources --output /tmp/scales-docs-5.json
+pnpm crop-local:scales -- --style 6 --sources /outside-repository/sources --output /tmp/scales-all-6.json
+pnpm test __tests__/crop-local-scales.test.ts
+```
+
+`--documents` uses any available documents in the previous evaluation.
+`--sources` requires all its Commons files for the selected style and regenerates
+the synthetic sources. Both use the same ID filenames and checksum rules as
+`crop-local:evaluate`. The test includes two generated page panels and needs no images.
+
 ### Criteria for another holdout
 
 Freeze a new policy before selecting fresh, source-disjoint images and synthetic styles.
