@@ -178,6 +178,15 @@ const normalizedCapture = (source, identity) => {
     (7 + seed[2] % 6) / 100,
     (6 + seed[3] % 6) / 100,
   );
+  return degradeCapture(cropped, seed);
+};
+
+// Development control for reprints only. Keep the holdout's crop and
+// transformation list fixed, and change only the framing in this control.
+export const fullCardCapture = (source, identity) =>
+  degradeCapture(source, createHash('sha256').update(identity).digest());
+
+const degradeCapture = (cropped, seed) => {
   const scalePermille = 680 + seed[4] % 121;
   const width = Math.max(64, Math.round(cropped.width * scalePermille / 1000));
   const height = Math.max(64, Math.round(cropped.height * scalePermille / 1000));
