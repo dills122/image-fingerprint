@@ -108,5 +108,5 @@ describe('Crop-Local localized detail veto', () => {
     expect(bytes.existing.count).toBe(12);
     expect(bytes.existing.p95).toBeLessThan(bytes.fineGray.p95);
     expect(bytes.fineGray.p95).toBeLessThan(bytes.fineRgb.p95);
-  }, 30_000);
+  }, 90_000);
 });

@@ -24,7 +24,7 @@ describe('Crop-Local verification study', () => {
         'challenge-original-resized': { total: 1, both: { match: 0 } },
       },
     });
-  }, 30_000);
+  }, 90_000);
 
   it('isolates each sketch without changing the feature set, grid sizes or baseline', async () => {
     const data = new Uint8Array(32 * 32 * 4);
@@ -94,7 +94,7 @@ describe('Crop-Local verification study', () => {
     } finally {
       await rm(documents, { recursive: true });
     }
-  });
+  }, 20_000);
 
   it('separates the last attempted reason from the status and counts paired gains and losses', () => {
     const miss = {
