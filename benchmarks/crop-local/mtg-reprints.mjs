@@ -26,9 +26,10 @@ export const verifyPrinting = (card, bytes) => {
   return bytes;
 };
 
-const loadPrinting = async (directory, card, download) => {
+export const loadPrinting = async (directory, card, download, size = 'normal') => {
   const { id, url } = card;
-  const expected = `https://cards.scryfall.io/normal/front/${id[0]}/${id[1]}/${id}.jpg`;
+  if (!['normal', 'large'].includes(size)) throw new Error('Invalid image size');
+  const expected = `https://cards.scryfall.io/${size}/front/${id[0]}/${id[1]}/${id}.jpg`;
   if (!/^[a-f0-9-]{36}$/u.test(id) || url.split('?')[0] !== expected) throw new Error('Invalid printing');
   const file = join(directory, id + '.jpg');
   if (!download || existsSync(file)) return verifyPrinting(card, await readFile(file));
@@ -81,26 +82,40 @@ export const summarizeQueries = (queries, field) => {
   return { outcomes, pairs };
 };
 
-const run = async (values, runtime) => {
-  const { corpus, cards, manifestSha256, rights } = await readReprints();
-  const { fingerprintProfile, candidatePolicy } = readHoldouts()[6];
-  const directory = resolve(values.images);
-  if (values.download) {
+export const imageDirectory = async (path, download) => {
+  const directory = resolve(path);
+  if (download) {
     await mkdir(directory, { recursive: true });
     const repository = await realpath(fileURLToPath(new URL('../..', import.meta.url)));
     if (((await realpath(directory)) + sep).startsWith(repository + sep)) {
       throw new Error('Keep card images outside this repository');
     }
   }
-  const prepare = async pixels => {
-    const view = (await scaleViews(pixels, fingerprintProfile, runtime, false)).base;
-    if (values.printing) {
-      const { width, height } = pixels;
-      const { luminance } = runtime.createCropLocalPlanes(pixels);
-      view.plane = { width, height, data: luminance };
-    }
-    return view;
-  };
+  return directory;
+};
+
+export const prepareCard = async (pixels, profile, runtime, printing) => {
+  const view = (await scaleViews(pixels, profile, runtime, false)).base;
+  if (printing) {
+    const { width, height } = pixels;
+    const { luminance } = runtime.createCropLocalPlanes(pixels);
+    view.plane = { width, height, data: luminance };
+  }
+  return view;
+};
+
+export const compareCard = (reference, query, frame, policy, runtime) => {
+  const { decision, transform } = verifyAlignedPair(reference, query, policy, runtime.compareCropLocalSourceToCrop);
+  if (!reference.plane || !transform) return decision;
+  const detail = verifyPrintingDetail(reference.plane, query.plane, transform, frame);
+  return { ...decision, detail };
+};
+
+const run = async (values, runtime) => {
+  const { corpus, cards, manifestSha256, rights } = await readReprints();
+  const { fingerprintProfile, candidatePolicy } = readHoldouts()[6];
+  const directory = await imageDirectory(values.images, values.download);
+  const prepare = pixels => prepareCard(pixels, fingerprintProfile, runtime, values.printing);
   const queries = { original: [], jpeg: [], capture: [] };
   if (values.printing) queries.intact = [];
   const groups = Object.values(Object.groupBy(cards, card => card.oracle_id));
@@ -119,15 +134,9 @@ const run = async (values, runtime) => {
     }
     for (const target of group) {
       for (const [mode, query] of Object.entries(views.get(target.id))) {
-        queries[mode].push(scoreQuery(group, target, source => {
-          const reference = views.get(source.id).original;
-          const { decision, transform } = verifyAlignedPair(
-            reference, query, candidatePolicy, runtime.compareCropLocalSourceToCrop,
-          );
-          if (!values.printing || !transform) return decision;
-          const detail = verifyPrintingDetail(reference.plane, query.plane, transform, source.frame);
-          return { ...decision, detail };
-        }));
+        queries[mode].push(scoreQuery(group, target, source => compareCard(
+          views.get(source.id).original, query, source.frame, candidatePolicy, runtime,
+        )));
       }
     }
   }

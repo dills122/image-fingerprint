@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card scanner · Crop-Local</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; font: 15px/1.45 system-ui,sans-serif; background: #10191e; color: #edf5f3; color-scheme: dark }
+main { max-width: 1150px; padding: 32px 4vw; margin: auto }
+header, nav, aside, footer, figcaption { display: flex; gap: 12px; align-items: center; flex-wrap: wrap }
+header, aside, footer, figcaption { justify-content: space-between }
+small { color: #96e1c9; letter-spacing: .13em; text-transform: uppercase; font-weight: 650 }
+h1 { margin: 4px 0 8px; font: 38px/1.1 Georgia,serif }
+p, footer, output { color: #b6c6cc; font-size: 14px }
+p { margin: 6px 0 18px }
+button, select { font: inherit; border: 1px solid #47616b; border-radius: 8px; padding: 11px 15px; background: #1a2b32; color: inherit; cursor: pointer }
+button:hover:enabled { border-color: #96e1c9 }
+:focus-visible { outline: 3px solid #f5bb80; outline-offset: 3px }
+button:disabled { opacity: .45; cursor: default }
+.primary { color: #102320; background: #a0e6cd; font-weight: 600 }
+aside { padding: 12px 0; border-block: 1px solid #35474f; font-size: 14px }
+select { margin-left: 5px; font-size: 14px; padding: 8px }
+[role=status] { color: #a0e6cd; max-width: 55% }
+[role=status].warn { color: #ffc68b }
+section { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 18px 0 }
+figure { min-width: 0; margin: 0 }
+figcaption { margin-bottom: 10px; font-weight: 600 }
+output { font-weight: 400 }
+.stage { height: clamp(345px,54vh,720px); position: relative; overflow: hidden; background: #0a1115; border: 1px solid #34484e; border-radius: 12px; display: grid; place-items: center }
+canvas, video { position: absolute; width: 100%; height: 100%; object-fit: contain }
+.stage span { text-align: center; color: #97aeb5; padding: 16px }
+footer { border-top: 1px solid #35474f; padding: 16px 0; font-size: 13px }
+@media (max-width: 720px) {
+  main { padding: 18px 4vw }
+  nav { gap: 7px }
+  button { padding: 10px; font-size: 14px }
+  [role=status] { max-width: none }
+  section { gap: 8px }
+  .stage { height: 68vw }
+  figcaption { flex-direction: column; align-items: start; gap: 2px }
+  output { font-size: 12px }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><small>Crop-Local · Experiment</small><h1>Card scanner</h1></div>
+    <nav aria-label="Image source">
+      <input hidden type="file" accept="image/*" id="file" aria-label="Card photo">
+      <button type="button" id="open">Open photo</button>
+      <button type="button" id="camera" class="primary">Use camera</button>
+      <button type="button" id="snap" class="primary" hidden>Capture</button>
+      <button type="button" id="stop" hidden>Stop camera</button>
+    </nav>
+  </header>
+  <p>Place one dark-bordered card upright on a light surface. Keep all four corners visible and avoid glare.</p>
+  <aside>
+    <span role="status" id="status">Choose a photo or use your camera.</span>
+    <label>Output <select id="size"><option value="0">Auto · source detail</option>
+      <option value="672">672 × 936</option><option value="488">488 × 680</option></select></label>
+  </aside>
+  <section aria-label="Scan comparison">
+    <figure>
+      <figcaption>Camera frame <output id="inputSize"></output></figcaption>
+      <div class="stage"><span>Waiting for a photo</span>
+        <canvas id="preview" hidden aria-label="Original image with detected boundary"></canvas>
+        <video id="video" autoplay muted playsinline hidden aria-label="Live camera"></video>
+      </div>
+    </figure>
+    <figure>
+      <figcaption>Corrected card <output id="outputSize"></output></figcaption>
+      <div class="stage"><span>Corrected image appears here</span>
+        <canvas id="result" hidden aria-label="Card after perspective correction"></canvas>
+      </div>
+    </figure>
+  </section>
+  <footer>
+    <button type="button" id="rotate" disabled>Rotate 90°</button>
+    <span>Processed locally. Photos stay on this device.</span>
+    <button type="button" class="primary" id="save" disabled>Save PNG</button>
+  </footer>
+</main>
+<script type="module">
+import { detectCard, rectifyCard, captureSize } from './card-camera.mjs';
+
+const element = id => document.getElementById(id);
+const preview = element('preview'), result = element('result'), video = element('video');
+const source = document.createElement('canvas');
+const context = source.getContext('2d', { willReadFrequently: true });
+let stream, generation = 0, pixels, boundary;
+const message = (text, warning = false) => {
+  element('status').textContent = text;
+  element('status').classList.toggle('warn', warning);
+};
+const dimensions = image => image.width + ' × ' + image.height;
+const clearResult = () => {
+  result.hidden = element('save').disabled = true;
+  element('outputSize').textContent = '';
+  boundary = null;
+};
+const correct = () => {
+  if (!boundary) return;
+  const { width, height } = captureSize(boundary, Number(element('size').value));
+  const image = rectifyCard(pixels, boundary, width, height);
+  result.width = width;
+  result.height = height;
+  result.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(image.data.buffer), width, height), 0, 0);
+  result.hidden = element('save').disabled = false;
+  element('outputSize').textContent = dimensions(result);
+  const small = captureSize(boundary).width < 488;
+  message(small ? 'Small card. Move closer to capture finer print.' : 'Four edges found. Check the outline before saving.', small);
+};
+const scan = () => {
+  clearResult();
+  preview.width = source.width;
+  preview.height = source.height;
+  const draw = preview.getContext('2d');
+  draw.drawImage(source, 0, 0);
+  preview.hidden = element('rotate').disabled = false;
+  element('inputSize').textContent = dimensions(source);
+  pixels = context.getImageData(0, 0, source.width, source.height);
+  const found = detectCard(pixels);
+  if (!found.corners) {
+    message(found.reason === 'multiple-cards' ? 'Show only one card.' : 'No complete outline. Check the margins, lighting and rotation.', true);
+    return;
+  }
+  boundary = found.corners;
+  draw.beginPath();
+  for (const p of boundary) draw.lineTo(p.x, p.y);
+  draw.closePath();
+  draw.lineWidth = Math.max(2, source.height / 320);
+  draw.strokeStyle = '#43ffd0';
+  draw.stroke();
+  correct();
+};
+
+const stopCamera = () => {
+  generation += 1;
+  stream?.getTracks().forEach(track => track.stop());
+  stream = video.srcObject = null;
+  video.hidden = element('stop').hidden = element('snap').hidden = true;
+  element('camera').hidden = false;
+};
+const takeFrame = (image, width, height) => {
+  // Keep the full video or still resolution up to a bounded working size.
+  const ratio = Math.min(1, 4096 / Math.max(width, height));
+  source.width = Math.round(width * ratio);
+  source.height = Math.round(height * ratio);
+  context.drawImage(image, 0, 0, source.width, source.height);
+  stopCamera();
+  scan();
+};
+const reset = () => {
+  stopCamera();
+  clearResult();
+  pixels = null;
+  preview.hidden = element('rotate').disabled = true;
+  element('inputSize').textContent = '';
+};
+const openPhoto = async file => {
+  reset();
+  const request = generation;
+  try {
+    const image = await createImageBitmap(file);
+    try {
+      if (request === generation) takeFrame(image, image.width, image.height);
+    } finally {
+      image.close();
+    }
+  } catch {
+    message('Cannot read this photo. Try a JPEG or PNG.', true);
+  }
+};
+element('open').onclick = () => element('file').click();
+element('file').onchange = event => {
+  const file = event.target.files[0];
+  if (file) openPhoto(file);
+  event.target.value = '';
+};
+element('camera').onclick = async () => {
+  reset();
+  const request = generation;
+  element('camera').hidden = true;
+  element('stop').hidden = false;
+  message('Waiting for camera access…');
+  try {
+    const media = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } },
+      audio: false,
+    });
+    if (request !== generation) return media.getTracks().forEach(track => track.stop());
+    stream = video.srcObject = media;
+    video.hidden = false;
+    await video.play();
+    if (request !== generation) return;
+    element('snap').hidden = false;
+    element('inputSize').textContent = video.videoWidth + ' × ' + video.videoHeight;
+    message('Fit the whole card inside the frame.');
+  } catch {
+    if (request !== generation) return;
+    stopCamera();
+    message('Camera unavailable. Check camera access or open a photo.', true);
+  }
+};
+element('snap').onclick = async () => {
+  const request = generation;
+  element('snap').hidden = true;
+  if (window.ImageCapture) {
+    try {
+      const photo = await new ImageCapture(stream.getVideoTracks()[0]).takePhoto();
+      if (request === generation) return openPhoto(photo);
+    } catch { /* Fall back to the full video frame if still capture is unavailable. */ }
+  }
+  if (request === generation) takeFrame(video, video.videoWidth, video.videoHeight);
+};
+element('stop').onclick = () => {
+  stopCamera();
+  message('Camera stopped.');
+};
+window.addEventListener('pagehide', stopCamera);
+element('rotate').onclick = () => {
+  preview.getContext('2d').putImageData(pixels, 0, 0);
+  source.width = pixels.height;
+  source.height = pixels.width;
+  context.translate(source.width, 0);
+  context.rotate(Math.PI / 2);
+  context.drawImage(preview, 0, 0);
+  scan();
+};
+element('size').onchange = correct;
+element('save').onclick = () => result.toBlob(blob => {
+  if (!blob) return message('Unable to save the scan.', true);
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'card-' + result.width + 'x' + result.height + '.png';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+});
+</script>
+</body>
+</html>

@@ -90,6 +90,8 @@
     "crop-local:card:diagnose-holdout": "pnpm build && node benchmarks/crop-local/card-holdout-diagnostic.mjs",
     "crop-local:card:develop": "pnpm build && node benchmarks/crop-local/mtg-card-development.mjs",
     "crop-local:card:reprints": "pnpm build && node benchmarks/crop-local/mtg-reprints.mjs",
+    "crop-local:card:camera": "pnpm build && node benchmarks/crop-local/solring-capture.mjs",
+    "crop-local:card:scanner": "vite benchmarks/crop-local --host 127.0.0.1",
     "crop-local:card:holdout:prepare": "node benchmarks/crop-local/prepare-mtg-card-holdout.mjs",
     "crop-local:card:holdout": "pnpm build && node benchmarks/crop-local/mtg-card-holdout.mjs",
     "test:package": "pnpm build && node scripts/package-smoke.cjs && node scripts/browser-package-smoke.mjs && node scripts/packed-package-smoke.mjs",

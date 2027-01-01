@@ -508,6 +508,67 @@ verification, only four without identifying regions. Of those 231, 103 still
 abstained. Test real captures and request a closer view of the symbol and
 collector line when evidence is weak before using this for set identification.
 
+### Capture a card
+
+Run `pnpm crop-local:card:scanner` and open `/card-scanner.html` on the printed
+loopback URL. Open a photo or allow camera access. Place one upright dark-bordered
+card on a light surface with clear margins. Inspect the outline before saving a PNG.
+The scanner processes images locally and does not identify cards.
+
+The [detector](./card-camera.mjs) finds dark silhouettes on a preview, fits the
+four outer edges against the original image, then uses their intersections for
+projective correction. It abstains on missing edges or multiple candidates. The
+camera requests a high-resolution stream and prefers a still photo. The working
+frame is capped at 4,096 pixels on the long edge. Auto output follows the apparent
+card size up to 1,600 pixels wide. Fixed outputs can enlarge a small card without
+recovering lost detail.
+
+### Evaluate real camera frames
+
+Use [HanClinto's Sol Ring dataset](https://huggingface.co/datasets/HanClinto/solring-eval)
+at revision `11f4c7ba2201dfc67df88093ed49ca8013f23b14` with Git LFS objects present.
+The 307 phone frames come from 21 videos of different printings with the same art.
+Frames within a video are correlated. The dataset is © 2026 HanClinto Games, LLC,
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Keep camera frames
+and [Scryfall scans](./solring-references.json) outside the repository.
+
+```sh
+pnpm crop-local:card:camera -- --dataset /path/to/solring-eval --references /path/to/scans --download --output /tmp/camera.json
+pnpm crop-local:card:camera -- --dataset /path/to/solring-eval --references /path/to/scans --rank-only --output /tmp/ranks.json
+```
+
+Only `--download` fetches missing scans. Both commands verify the CSV, camera
+manifest and reference hashes. Ground truth uses printing UUIDs because two set
+codes have since changed. The detector sees only camera pixels. All four arms use
+the same 301 detected frames, with six abstentions. Median worst-corner distance
+was 9.7 pixels from the dataset's SIFT estimates in 1,080 × 1,920 frames. Those
+estimates use the known reference and serve as a separate diagnostic control.
+
+The [existing comparison pipeline](./solring-camera-node22.json.gz) accepted
+**zero pairs** in 25,284 comparisons. After perspective correction at 488 × 680,
+one true pair missed geometry, 60 failed color and 240 failed localized detail.
+The printing check never ran. Keep this failure visible when interpreting ranks.
+
+The separate [ranking diagnostic](./solring-ranking-node22.json.gz) assumes a known
+Sol Ring with its exact printing among the 21 references. It compares the aligned
+regions directly at the same coordinates, averaging the three stroke correlations
+with zero for missing regions. It skips candidates lacking both identifying regions
+and excludes ties across a rank cutoff. No rank becomes a verified match.
+
+| Camera treatment | Correct first | Correct in top three |
+| --- | ---: | ---: |
+| Detected bounding rectangle, 488 × 680 | 23 | 52 |
+| Detected corners, 488 × 680 | 270 | 300 |
+| Detected corners, 672 × 936 | 268 | 296 |
+| Dataset corners, 488 × 680 | 265 | 301 |
+
+Both corrected outputs sample the original phone frame directly. The larger arm
+also uses larger reference scans. Perspective correction helped substantially.
+The larger output showed no gain here. Of 31 first-place errors at 488 × 680,
+29 involved C18 or C21 and their respective List variants. Next, test the
+lower-left printing mark and camera lighting on independent videos. These are
+inspected frames from one card on one type of background.
+
 The TypeScript code, profiles, persisted shapes, and retrieval index remain internal experiments.
 None are exported from the package root.
 

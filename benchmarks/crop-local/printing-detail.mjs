@@ -91,13 +91,17 @@ const correlation = (source, query, transform, [left, top, right, bottom]) => {
 
 export const verifyPrintingDetail = (source, query, transform, frame) => {
   const empty = { status: 'insufficient-evidence', symbol: null, collector: null, year: null };
-  if (!Object.hasOwn(windows, frame) || source.width !== 488 || source.height !== 680
-    || !transform || !(transform.scale > 0)) return empty;
+  const normal = source.width === 488 && source.height === 680;
+  const large = source.width === 672 && source.height === 936;
+  if (!Object.hasOwn(windows, frame) || !(normal || large) || !transform || !(transform.scale > 0)) return empty;
   const { symbol, collector, year } = windows[frame];
+  // The camera study has a second reference scan size. Keep the same
+  // fractional regions and score the strokes at their native resolution.
+  const region = box => normal ? box : box.map((v, i) => Math.round(v * (i % 2 ? 936 / 680 : 672 / 488)));
   const scores = {
-    symbol: correlation(source, query, transform, symbol),
-    collector: correlation(source, query, transform, collector),
-    year: correlation(source, query, transform, year),
+    symbol: correlation(source, query, transform, region(symbol)),
+    collector: correlation(source, query, transform, region(collector)),
+    year: correlation(source, query, transform, region(year)),
   };
   const measured = Object.values(scores).filter(score => score !== null);
   const { contradiction, minimumRegion, meanAgreement, singleAgreement } = printingPolicy;
