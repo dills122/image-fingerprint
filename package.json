@@ -93,6 +93,7 @@
     "crop-local:card:camera": "pnpm build && node benchmarks/crop-local/solring-capture.mjs",
     "crop-local:card:real": "pnpm build && node benchmarks/crop-local/real-camera.mjs",
     "crop-local:card:pairs": "pnpm build && node benchmarks/crop-local/paired-captures.mjs",
+    "crop-local:card:diagnose-printing": "pnpm build && node benchmarks/crop-local/printing-diagnostics.mjs",
     "crop-local:card:scanner": "vite benchmarks/crop-local --host 127.0.0.1",
     "crop-local:card:holdout:prepare": "node benchmarks/crop-local/prepare-mtg-card-holdout.mjs",
     "crop-local:card:holdout": "pnpm build && node benchmarks/crop-local/mtg-card-holdout.mjs",
