@@ -40,7 +40,7 @@ const describe = evidence => ({
   colorContradiction: evidence.color.contradictionScore,
 });
 
-const reason = evidence => evidence.reasons[0] === 'local-evidence-did-not-match'
+export const reason = evidence => evidence.reasons[0] === 'local-evidence-did-not-match'
   ? evidence.local.reasons[0] : evidence.reasons[0];
 
 export const createDiagnostics = () => {
