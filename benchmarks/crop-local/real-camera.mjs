@@ -8,7 +8,9 @@ import { gunzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { rankPrintings, rankTitles } from './camera-ranking.mjs';
 import { detectCard, rectifyCard } from './card-camera.mjs';
+import { detectGlare } from './card-glare.mjs';
 import { lightingPolicy, normalizeCardLighting } from './card-lighting.mjs';
+import { detectCapture } from './card-sleeve.mjs';
 import { readHoldouts, sha256 } from './evidence.mjs';
 import { compareCard, imageDirectory, loadPrinting, prepareCard, scoreQuery, summarizeQueries } from './mtg-reprints.mjs';
 import { printingPolicy } from './printing-detail.mjs';
@@ -61,13 +63,13 @@ export const titleCorners = (line, name) => {
   return [tl, tr, br, bl];
 };
 
-const inspectVisions = async (directory, photos, titles, runtime) => {
+const inspectVisions = async (directory, photos, titles, runtime, detect) => {
   const responses = [];
   const bright = new Map();
   const dim = new Map();
   for (const photo of photos) {
     const frame = await readCameraPhoto(join(directory, 'images'), photo);
-    responses.push({ file: photo.file, group: exposureGroup(photo), ...detectCard(frame) });
+    responses.push({ file: photo.file, group: exposureGroup(photo), ...detect(frame) });
     if (!photo.labelsSha256) continue;
     const bytes = await readFile(join(directory, 'gt', 'gt_' + photo.file.replace('.jpg', '.txt')));
     if (sha256(bytes) !== photo.labelsSha256) throw new Error('Title annotation mismatch: ' + photo.file);
@@ -123,15 +125,17 @@ const run = async values => {
   }
 
   const frames = [];
+  const detect = values.sleeves ? detectCapture : detectCard;
   const queries = { original: [], normalized: [] };
   for (const photo of photos) {
     const frame = await readCameraPhoto(values.photos, photo);
-    const detection = detectCard(frame);
+    const detection = detect(frame);
     const pose = cameraPose(detection, photo.manual);
     const entry = { file: photo.file, detection };
     frames.push(entry);
     if (!pose) continue;
     const original = rectifyCard(frame, pose.corners, 488, 680);
+    if (values.sleeves && pose.source === 'detected') entry.glare = detectGlare(original);
     const { pixels: normalized, correction } = normalizeCardLighting(original);
     entry.correction = correction;
     const target = cards.find(card => card.id === photo.id);
@@ -144,9 +148,8 @@ const run = async values => {
         references.get(card.id), query, card.frame, candidatePolicy, runtime,
       ));
       const shortlist = group.length > 1 ? rankPrintings(group, planes, query.plane) : null;
-      queries[mode].push({
-        file: photo.file, source: pose.source, mark: detectReprintMark(image), shortlist, ...result,
-      });
+      const mark = entry.glare?.obscuresMark ? { status: 'unknown' } : detectReprintMark(image);
+      queries[mode].push({ file: photo.file, source: pose.source, mark, shortlist, ...result });
     }
   }
   const summary = {};
@@ -158,13 +161,27 @@ const run = async values => {
   }
   // Visions annotates text, not printing identities or card boundaries.
   // Record the scanner response without treating a detection as correct.
-  const { responses, titleRanks } = await inspectVisions(values.visions, partial, titles, runtime);
+  const { responses, titleRanks } = await inspectVisions(values.visions, partial, titles, runtime, detect);
   summary.titles = {
     count: titleRanks.length, first: titleRanks.filter(q => q.first === q.name).length,
     topThree: titleRanks.filter(q => q.topThree.includes(q.name)).length,
   };
+  if (values.sleeves) {
+    // Consult the scene labels only after capture and scoring. Keep flagged
+    // photos in both treatments so retake advice cannot inflate accuracy.
+    const found = frames.filter(frame => frame.detection.source === 'sleeve');
+    const flagged = frames.filter(frame => frame.glare?.regions.length);
+    summary.capture = {
+      recovered: found.length,
+      inspected: frames.filter(frame => frame.glare).length,
+      flagged: flagged.length,
+      labeledGlare: photos.filter((p, i) => p.glare && frames[i].glare).length,
+      flaggedGlare: photos.filter((p, i) => p.glare && frames[i].glare?.regions.length).length,
+    };
+  }
   return {
-    study: 'real-camera-v1', manifestSha256, ...sources, node: process.version, sharp: sharp.versions.sharp,
+    study: values.sleeves ? 'real-camera-sleeves-v1' : 'real-camera-v1',
+    manifestSha256, ...sources, node: process.version, sharp: sharp.versions.sharp,
     profile, candidatePolicy, supportPolicy, printingPolicy, lightingPolicy, markPolicy,
     frames, queries, summary, responses, titleRanks,
   };
@@ -175,11 +192,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     args: process.argv.slice(2).filter(arg => arg !== '--'),
     options: {
       photos: { type: 'string' }, visions: { type: 'string' }, references: { type: 'string' },
-      download: { type: 'boolean' }, output: { type: 'string' },
+      download: { type: 'boolean' }, sleeves: { type: 'boolean' }, output: { type: 'string' },
     },
   });
   if (!values.photos || !values.visions || !values.references || !values.output) {
-    throw new Error('Expected --photos DIR --visions DIR --references DIR [--download] --output NEW_FILE');
+    throw new Error('Expected --photos DIR --visions DIR --references DIR [--download] [--sleeves] --output NEW_FILE');
   }
   if (existsSync(values.output)) throw new Error('Refusing to replace ' + values.output);
   const report = await run(values);

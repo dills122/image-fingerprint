@@ -50,8 +50,9 @@ Its initial PDQ implementation, calibration and release work shipped in [0.1.0](
   shortlist using original lighting and the mark ranked the correct printing first
   in 299 frames. On [22 other camera photos](../../benchmarks/crop-local/README.md#test-additional-camera-photos),
   the scanner found all seven light-tabletop cards and verified four after lighting
-  correction. It missed every sleeve and tight crop. Improving boundary detection
-  and handling glare remain priorities.
+  correction. The [sleeve fallback](../../benchmarks/crop-local/README.md#check-sleeve-boundaries-and-glare)
+  recovered all eight green-rimmed cards and flagged the six labeled reflections.
+  None of the eight verified. Test paired retakes and other sleeve types next.
   Earlier [Crop-Block and keypoint experiments](./crop-block-v1-results.md) also missed their gates.
 - **Retrieval** remains [benchmark-only](./crop-local-item-color-retrieval-results.md).
   The top 50 included 735 of the 745 true sources the verifier accepted, but only 732 of
