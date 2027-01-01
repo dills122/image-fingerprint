@@ -1,4 +1,96 @@
-# Crop-Local Oracle Experiment
+# Crop-Local benchmarks
+
+## Pairwise evidence and replay
+
+Both production candidates failed. Keep the preview experimental. The task is directional
+comparison of a decoded RGBA source with a possible axis-aligned crop. A shared template can
+produce convincing evidence for different items. Retrieval and camera normalization are separate.
+
+| Frozen study | Recall | Precision | False positives | Generation p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Candidate 1, style 5 | 55.67% | 62.31% | 1,010 | 286.20 ms |
+| Candidate 2, style 6 | 46.80% | 99.65% | 5 | 414.51 ms |
+
+Each run used 200 sources per domain (photographs, portraits, documents, synthetic screenshots
+and synthetic cards), 3,000 true crops and 579,100 labeled negatives.
+The two runs shared no Commons page IDs, generated identities or encoded image hashes.
+Their Commons searches started at offsets 8,500 and 500, respectively.
+
+- Candidate 1 kept the preview comparison and retried misses with a geometry fallback.
+  All false positives came from the primary comparison, including 1,007 of 59,700 card negatives.
+- Candidate 2 tightened the color contradiction limit and relaxed fallback geometry. Recall
+  reached 65.97% on inspected style 5, then fell to 15.67% for documents and 15.83% for
+  screenshots on style 6. Those domains accounted for 1,011 of 1,596 misses. The original
+  first 100 examples contained neither. One publication supplied 153 of 200 documents.
+
+### Inspect the original studies
+
+`pnpm crop-local:evidence` verifies all nine archived reports offline and prints the failed
+checks, missing examples, repeated title families and possible mislabeled negatives.
+[SHA-256 values](./evidence/sha256.json) cover the uncompressed JSON from research commit
+`38c9a7ed64896c02c2c9ed05018803f5086303fe` (Node 22.22.1, 2026-08-11). The
+[archive](./evidence/) contains both holdouts, both calibration runs, color and card studies,
+and candidate 2 before and after caching. It retains policies, provenance and outcomes.
+Pixels stay local. Read an individual report with
+`gzip -dc benchmarks/crop-local/evidence/production-holdout-v2-node22-2026-08-11.json.gz`.
+
+### Compare policies on the same inspected images
+
+Run either style (5 or 6) offline. Choose a new output path for each run.
+
+```sh
+pnpm crop-local:replay -- --style 5 --smoke --output /tmp/crop-style5-smoke.json
+pnpm crop-local:replay -- --style 6 --synthetic --output /tmp/crop-style6-generated.json
+pnpm crop-local:replay -- --style 6 --manifest /outside-repository/crop-local-production-holdout-v2/manifest.json --output /tmp/crop-style6-full.json
+```
+
+Smoke uses two cards and two screenshots, including the style-5 regression seeds 300000
+and 300032. Synthetic mode regenerates all 400 generated sources. Full replay needs the exact
+original manifest and local images. The runner verifies encoded bytes, fingerprints each
+variant once and applies the current preview and both archived policies using the current build.
+The candidate policies live only in benchmark data. Timings include warm comparisons and are
+development diagnostics. Packed generation timing excludes JSON serialization.
+
+- `historical` preserves source order, three original crops and the negative pair mix.
+  `resizeOnly` measures a 1.25× cubic resize after the asymmetric crop separately.
+- `cells` groups all missed IDs by domain, transform, status and rejection reasons, with one
+  detailed example per group. Insufficient evidence stays separate and counts against recall.
+  Wilson bounds describe the sampled pairs, which can share sources.
+- `pendingNegatives` flags likely copies by normalized Commons title, including cropped
+  variants. Review these and all false positives visually before accepting labels.
+  Raw rates keep every original label. A second rate excludes pending pairs for sensitivity.
+- For new calibration data, add `--distinct-families` to the preparation command below and
+  pass all prior manifests or reports with repeated `--exclude-manifest` or `--exclude-evidence`
+  (including both archived holdout JSON.gz files). This also screens numbered pages and
+  cropped titles within and across corpora. Title matching is a heuristic. Review families
+  manually and retain shared-template synthetic negatives.
+
+Check exclusions offline before preparing any images. This example covers just the two
+archived holdouts. Add the remaining prior datasets before collecting a new corpus.
+
+```sh
+pnpm crop-local:calibration:prepare -- --plan-only --distinct-families \
+  --exclude-evidence benchmarks/crop-local/evidence/production-holdout-node22-2026-08-11.json.gz \
+  --exclude-evidence benchmarks/crop-local/evidence/production-holdout-v2-node22-2026-08-11.json.gz
+```
+
+### Criteria for another holdout
+
+Freeze a new policy before selecting fresh, source-disjoint images and synthetic styles.
+Evaluate once on 1,000 balanced sources with at least 500,000 negatives. Predeclare resize
+coverage separately. Neither archive nor any replay can qualify for stable promotion.
+
+- Require ≥60% recall overall, ≥30% per domain and ≥55% / 60% / 25% for center, asymmetric
+  and severe crops. Require ≥99% precision and ≤0.01% false positives overall and separately
+  for screenshot and card templates.
+- On Node 22 require generation p50/p95 ≤150/400 ms for verbose and packed fingerprints,
+  comparison ≤5/15 ms and packed size ≤30/36 KiB. Record peak memory.
+- Before promotion, require at least 20 exactness fixtures across Node, Chromium, Firefox
+  and WebKit, including browser workers. Check exact bytes, discrete decisions and reasons,
+  canonical packed round trips, malformed input and bounds before allocation. Review schema,
+  migration and compatibility under the [preview contract](../../docs/architecture/0008-crop-local-experimental-package-surface.md).
+
+## Oracle experiment
 
 This directory contains the internal `crop-local-v0` research oracle. It uses pinned OpenCV AKAZE
 and SIFT implementations to determine whether strong multiscale features, conservative uniform-scale
