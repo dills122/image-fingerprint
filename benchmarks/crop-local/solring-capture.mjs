@@ -6,12 +6,13 @@ import { parseArgs } from 'node:util';
 import sharp from 'sharp';
 import { buildSolringManifest, parseSolringCornersCsv } from '../pdq/matching-quality-corpus.mjs';
 import { summarizeCropLocalMeasurements as describe } from './calibration-corpus.mjs';
+import { rankPrintings } from './camera-ranking.mjs';
 import { detectCard, rectifyCard } from './card-camera.mjs';
 import { lightingPolicy, normalizeCardLighting } from './card-lighting.mjs';
 import { readHoldouts, sha256 } from './evidence.mjs';
 import { compareCard, imageDirectory, loadPrinting, prepareCard, scoreQuery, summarizeQueries } from './mtg-reprints.mjs';
-import { printingPolicy, verifyPrintingDetail } from './printing-detail.mjs';
-import { checkMarkedPairs, detectReprintMark, markPolicy, preferMarkedPrinting } from './reprint-mark.mjs';
+import { printingPolicy } from './printing-detail.mjs';
+import { checkMarkedPairs, detectReprintMark, markPolicy } from './reprint-mark.mjs';
 import { supportPolicy } from './weak-alignment.mjs';
 
 const revision = '11f4c7ba2201dfc67df88093ed49ca8013f23b14';
@@ -50,30 +51,6 @@ const bounds = corners => {
   const left = Math.min(...xs), right = Math.max(...xs);
   const top = Math.min(...ys), bottom = Math.max(...ys);
   return [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }];
-};
-
-// Separate diagnostic for a known card. All candidates share the estimated
-// pose. Never promote a rank into a match or use the labeled answer in scoring.
-const rankPrintings = (cards, views, query, mark) => {
-  const pose = { scale: 1, translationX: 0, translationY: 0 };
-  const ranked = [];
-  for (const card of cards) {
-    const { symbol, collector, year } = verifyPrintingDetail(views.get(card.id), query, pose, card.frame);
-    if (symbol === null && collector === null) continue;
-    const score = ((symbol ?? 0) + (collector ?? 0) + (year ?? 0)) / 3;
-    ranked.push({ card, score });
-  }
-  ranked.sort((a, b) => b.score - a.score);
-  // A tie crossing the cutoff does not earn credit from manifest ordering.
-  const top = k => ranked.slice(0, k).filter(item => item.score > (ranked[k]?.score ?? -Infinity));
-  const first = top(1)[0]?.card;
-  const result = { first: first?.id ?? null, topThree: top(3).map(item => item.card.id) };
-  if (mark) {
-    const second = top(2)[1]?.card;
-    result.withMark = preferMarkedPrinting(first, second, mark)?.id ?? null;
-    result.mark = mark;
-  }
-  return result;
 };
 
 const { values } = parseArgs({

@@ -627,6 +627,61 @@ reported none on the 237 unmarked scans, both on originals and after a
 1.2 px Gaussian blur and RGB adjustment of `0.65 × value + 10`. These scans
 do not measure performance on independent camera footage.
 
+### Test additional camera photos
+
+The [manifest](./real-camera-v1.json.gz) pins two external checkouts, the photos,
+selected annotations and 60 Scryfall scans. Keep them outside this repository.
+Use [mtgscan](https://github.com/GrimbiXcode/mtgscan/tree/84b62c6ef0436a288c58ac8d84fedff017faf420/sandbox/test-images)
+at `84b62c6ef0436a288c58ac8d84fedff017faf420` (GPL-3.0 repository) and
+[Visions](https://github.com/LauriHursti/visions-datasets/tree/04e9ca3a83c995a05fbc267de7f799c38036d2c3/validation)
+at `04e9ca3a83c995a05fbc267de7f799c38036d2c3` (MIT, © 2020 Lauri Hursti).
+Pass `--download` once for missing reference scans. Subsequent runs work offline.
+
+```sh
+pnpm crop-local:card:real -- --photos /path/to/mtgscan/sandbox/test-images --visions /path/to/visions-datasets/validation --references /path/to/references --output /tmp/real-camera.json
+```
+
+**Full cards.** The [replay](./real-camera-node22.json.gz) covers all 22 mtgscan
+photos of 21 names. Filenames supply set, collector number and language. We used
+same-language paper printings, excluding one placeholder. Scryfall marks 59
+German references as low resolution. We scored every photo against all 60
+scans at 488 × 680, using the Sol Ring policies unchanged.
+
+| Scene | Photos | Automatic outlines | Verified, original → normalized | Outline used for verification |
+| --- | ---: | ---: | ---: | --- |
+| Light tabletop | 7 | 7 | 0 → 4 | Automatic |
+| Sleeved, six with visible glare | 8 | 0 | 0 → 0 | Manual |
+| Tight crop | 7 | 0 | 1 → 1 | Manual |
+
+End to end, normalization raised correct verification from **0 to 4 of 22**.
+For the 15 misses we estimated the card corners by hand, using the image edge
+where clipped. Those diagnostics cannot count as scanner hits. Normalization
+recovered Heraldic Banner but lost Fire Magic. It left four already-bright
+photos unchanged. All eight sleeved cards failed the localized detail check
+even with manual alignment. The final check accepted no wrong printing among
+1,298 negatives per treatment, including 20 same-art alternatives.
+
+When given the name, the detail ranking placed the correct printing first in
+all eight cases with competing editions, three automatic and five manual,
+under both treatments. We excluded the other 14 singleton queries. No List
+printings were present. These are different cards in different settings, so
+the scene groups cannot isolate a lighting effect.
+
+**Partial views.** The scanner returned no complete outline on any of the
+500 Visions photos, which include overlapping cards and clipped borders.
+Visions labels text, so there is no full-card recall denominator. For the
+360 Poco F1 photos, EXIF BrightnessValue was at most −5 in 80, above −5
+through −3 in 210, and above −3 in 70. We kept 140 missing or constant readings
+separate. These are camera metadata, not calibrated light measurements.
+
+For a separate title test we chose 33 repeated English names from 50 Poco F1
+photos. Each pair spans at least two brightness units. We rectified the supplied
+text boxes to 240 × 40 and compared horizontal stroke differences in the
+interior. Each dimmer title ranked its brighter counterpart first among 33
+choices. The weakest lead was 0.036 for Fade into Antiquity. This test assumes
+title localization and cannot distinguish editions. Next, test a sleeve-aware
+boundary finder and retakes under glare before changing verification thresholds.
+
 The TypeScript code, profiles, persisted shapes, and retrieval index remain internal experiments.
 None are exported from the package root.
 
