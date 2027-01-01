@@ -25,7 +25,7 @@ const sample = ({ width, height, data }, x, y) => {
 // Compare horizontal luminance differences across strokes. This cancels
 // constant exposure shifts and horizontal frame lines. Project once into
 // reference space, then allow a few pixels of residual registration error.
-const correlation = (source, query, transform, [left, top, right, bottom]) => {
+export const strokeCorrelation = (source, query, transform, [left, top, right, bottom]) => {
   const { radius, minimumCoverage, minimumRms } = printingPolicy;
   const { scale, translationX, translationY } = transform;
   const width = right - left;
@@ -99,9 +99,9 @@ export const verifyPrintingDetail = (source, query, transform, frame) => {
   // fractional regions and score the strokes at their native resolution.
   const region = box => normal ? box : box.map((v, i) => Math.round(v * (i % 2 ? 936 / 680 : 672 / 488)));
   const scores = {
-    symbol: correlation(source, query, transform, region(symbol)),
-    collector: correlation(source, query, transform, region(collector)),
-    year: correlation(source, query, transform, region(year)),
+    symbol: strokeCorrelation(source, query, transform, region(symbol)),
+    collector: strokeCorrelation(source, query, transform, region(collector)),
+    year: strokeCorrelation(source, query, transform, region(year)),
   };
   const measured = Object.values(scores).filter(score => score !== null);
   const { contradiction, minimumRegion, meanAgreement, singleAgreement } = printingPolicy;
