@@ -22,7 +22,7 @@ export const readCameraManifest = async () => {
   return { ...JSON.parse(bytes), manifestSha256: sha256(bytes) };
 };
 
-const decode = async bytes => {
+export const decodeCameraFrame = async bytes => {
   const { data, info: { width, height } } = await sharp(bytes).rotate().ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   return { format: 'rgba8', width, height, data };
 };
@@ -30,7 +30,7 @@ const decode = async bytes => {
 export const readCameraPhoto = async (directory, record) => {
   const bytes = await readFile(join(directory, record.file));
   if (sha256(bytes) !== record.sha256) throw new Error('Camera photo mismatch: ' + record.file);
-  return decode(bytes);
+  return decodeCameraFrame(bytes);
 };
 
 // Pre-recorded geometry is only a diagnostic for failed captures. Never let
@@ -103,7 +103,7 @@ export const cameraSummary = rows => {
   };
 };
 
-const run = async values => {
+export const cameraGallery = async (cards, values) => {
   const require = createRequire(import.meta.url);
   const runtime = {
     ...require('../../lib/experimental/crop-local.js'),
@@ -112,18 +112,32 @@ const run = async values => {
   const { fingerprintProfile, candidatePolicy } = readHoldouts()[6];
   const profile = { ...fingerprintProfile, maximumDimension: 936 };
   const prepare = pixels => prepareCard(pixels, profile, runtime, true);
-  const { manifestSha256, photos, partial, cards, titles, ...sources } = await readCameraManifest();
   const directory = await imageDirectory(values.references, values.download);
   const references = new Map();
   const planes = new Map();
   for (const card of cards) {
-    const scan = await decode(await loadPrinting(directory, card, values.download));
+    const scan = await decodeCameraFrame(await loadPrinting(directory, card, values.download));
     if (scan.width !== 488 || scan.height !== 680) throw new Error('Unexpected scan dimensions');
     const view = await prepare(scan);
     references.set(card.id, view);
     planes.set(card.id, view.plane);
   }
+  const score = async (image, target) => {
+    const query = await prepare(image);
+    // Score every printing. Only the separate ranking uses the known name.
+    const result = scoreQuery(cards, target, card => compareCard(
+      references.get(card.id), query, card.frame, candidatePolicy, runtime,
+    ));
+    const group = cards.filter(c => c.name === target.name);
+    const shortlist = group.length > 1 ? rankPrintings(group, planes, query.plane) : null;
+    return { shortlist, ...result };
+  };
+  return { runtime, profile, candidatePolicy, score };
+};
 
+const run = async values => {
+  const { manifestSha256, photos, partial, cards, titles, ...sources } = await readCameraManifest();
+  const { runtime, profile, candidatePolicy, score } = await cameraGallery(cards, values);
   const frames = [];
   const detect = values.sleeves ? detectCapture : detectCard;
   const queries = { original: [], normalized: [] };
@@ -139,17 +153,9 @@ const run = async values => {
     const { pixels: normalized, correction } = normalizeCardLighting(original);
     entry.correction = correction;
     const target = cards.find(card => card.id === photo.id);
-    const group = cards.filter(c => c.name === target.name);
     for (const [mode, image] of Object.entries({ original, normalized })) {
-      const query = await prepare(image);
-      // Verification always sees the entire gallery. Use the known name only
-      // for a separate ranking, excluding trivial single-candidate cases.
-      const result = scoreQuery(cards, target, card => compareCard(
-        references.get(card.id), query, card.frame, candidatePolicy, runtime,
-      ));
-      const shortlist = group.length > 1 ? rankPrintings(group, planes, query.plane) : null;
       const mark = entry.glare?.obscuresMark ? { status: 'unknown' } : detectReprintMark(image);
-      queries[mode].push({ file: photo.file, source: pose.source, mark, shortlist, ...result });
+      queries[mode].push({ file: photo.file, source: pose.source, mark, ...await score(image, target) });
     }
   }
   const summary = {};
